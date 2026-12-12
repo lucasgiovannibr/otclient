@@ -72,29 +72,6 @@ MiniQtWindow < UIMiniWindow
     size: 258 18
     phantom: true
 
-PhantomMiniWindow < UIMiniWindow
-  draggable: true
-  phantom: false
-  focusable: false
-  &moveOnlyToMain: true
-
-  UIWidget
-    image-source: /images/ui/background
-    image-repeated: true
-    anchors.fill: parent
-    margin-left: 3
-    margin-right: 3
-    phantom: true
-    opacity: 0.6
-
-  UIWidget
-    id: miniwindowTopBar
-    phantom: true
-
-  UIButton
-    id: closeButton
-    phantom: true
-
 // dialogo da lista VIP (adicionar e editar): o TibiaDialog, criado escondido
 FloatingInputWindow < TibiaMainDialog
   visible: false

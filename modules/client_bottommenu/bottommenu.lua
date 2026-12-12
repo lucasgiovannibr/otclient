@@ -12,8 +12,8 @@ local lastHintText
 
 local eventSchedulerTimestamp
 local eventSchedulerCalendar
--- events of each day, keyed by YYYYMMDD
-local eventSchedulerDays
+-- the events of the web service in the order they are shown, nil until it answers
+local scheduledEvents
 -- month shown in the calendar, counted from the current one
 local calendarMonthOffset = 0
 
@@ -47,7 +47,6 @@ function init()
     calendarCurrentDate = calendarWindow:recursiveGetChildById('calendarCurrentDate')
     calendarPrevButton = calendarWindow:recursiveGetChildById('calendarPrevButton')
     calendarNextButton = calendarWindow:recursiveGetChildById('calendarNextButton')
-    buildCalendarBoard()
     calendarWindow:hide()
 
     showOffWindow = bottomMenu:recursiveGetChildById('showOffWindow')
@@ -58,6 +57,8 @@ function init()
     contents:setMarginRight(4)
     activeScheduleEvent = bottomMenu:recursiveGetChildById('activeScheduleEvent')
     upcomingScheduleEvent = bottomMenu:recursiveGetChildById('upcomingScheduleEvent')
+    activeScheduleEvent:setDay({ today = true, visibleMonth = true })
+    upcomingScheduleEvent:setDay({})
     boostedWindow = bottomMenu:recursiveGetChildById('boostedWindow')
     monsterOutfit = boostedWindow:recursiveGetChildById('creature')
     bossOutfit = boostedWindow:recursiveGetChildById('boss')
@@ -305,213 +306,154 @@ function refreshHint()
 end
 
 -- @ Calendar/Events scheduler
--- Six weeks starting on Monday; the measures are relative to the board of calendar.otui.
+-- The month grid and the two columns of the login screen are TibiaCalendarDay (data/styles/components/calendar.otui).
 
-local COLUMN_X = { 1, 108, 215, 322, 429, 536, 642 }
-local COLUMN_WIDTH = { 105, 105, 105, 105, 105, 104, 105 }
-local ROW_Y = { 17, 86, 155, 223, 291, 359 }
-local ROW_HEIGHT = { 67, 67, 66, 66, 66, 66 }
-local WEEK_DAYS = { 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday' }
 local MONTHS = { 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
     'November', 'December' }
 -- how far the arrows go, in months from the current one
 local FIRST_MONTH_OFFSET = -1
 local LAST_MONTH_OFFSET = 11
-local MAX_DAY_ROWS = 3
-
-local dayCells = {}
-
-local function placeInBoard(style, board, x, y, width, height)
-    local widget = g_ui.createWidget(style, board)
-    widget:setMarginLeft(x)
-    widget:setMarginTop(y)
-    widget:setSize({ width = width, height = height })
-    return widget
-end
-
-local function addBoardLine(board, x, y, width, height, color)
-    placeInBoard('CalendarLine', board, x, y, width, height):setBackgroundColor(color)
-end
-
--- builds once the grid that every month reuses
-function buildCalendarBoard()
-    local board = calendarWindow:getChildById('calendarBoard')
-    local width, height = board:getWidth(), board:getHeight()
-
-    dayCells = {}
-    addBoardLine(board, 1, 1, width - 2, 14, '#363636')
-    for row = 1, 6 do
-        for column = 1, 7 do
-            table.insert(dayCells, placeInBoard('CalendarDayCell', board, COLUMN_X[column], ROW_Y[row],
-                COLUMN_WIDTH[column], ROW_HEIGHT[row]))
-        end
-    end
-    for column, name in ipairs(WEEK_DAYS) do
-        placeInBoard('CalendarWeekDay', board, COLUMN_X[column], 0, COLUMN_WIDTH[column], 14):setText(tr(name))
-    end
-
-    -- sunken frame
-    addBoardLine(board, 0, 0, width, 1, '#181818')
-    addBoardLine(board, 0, 1, 1, height - 1, '#181818')
-    addBoardLine(board, width - 1, 1, 1, height - 1, '#757575')
-    addBoardLine(board, 1, height - 1, width - 1, 1, '#757575')
-
-    for column = 2, 7 do
-        addBoardLine(board, COLUMN_X[column] - 2, 1, 1, height - 2, '#2b2b2b')
-        addBoardLine(board, COLUMN_X[column] - 1, 1, 1, height - 2, '#757575')
-    end
-    -- the row lines cross the column lines
-    for row = 1, 6 do
-        addBoardLine(board, 1, ROW_Y[row] - 2, width - 2, 1, '#2b2b2b')
-        addBoardLine(board, 1, ROW_Y[row] - 1, width - 2, 1, '#757575')
-    end
-end
+local MARKER_SEASONAL = 0
 
 -- noon of a day, so that adding 86400 never skips or repeats one
-local function dayTimestamp(year, month, day)
-    return os.time({ year = year, month = month, day = day, hour = 12 })
-end
-
 local function noonOf(timestamp)
     local date = os.date('*t', timestamp)
-    return dayTimestamp(date.year, date.month, date.day)
+    return os.time({ year = date.year, month = date.month, day = date.day, hour = 12 })
 end
 
 local function dayKey(timestamp)
     return os.date('%Y%m%d', timestamp)
 end
 
-local function buildEventDays(events)
-    -- the higher displaypriority goes on top; the list order breaks ties
-    local ordered = {}
-    for index, info in ipairs(events or {}) do
-        table.insert(ordered, { info = info, index = index, priority = tonumber(info.displaypriority) or 0 })
-    end
-    table.sort(ordered, function(a, b)
-        if a.priority ~= b.priority then
-            return a.priority > b.priority
-        end
-        return a.index < b.index
-    end)
-
-    local days = {}
-    for _, entry in ipairs(ordered) do
-        local info = entry.info
+-- events of the web service with the official keys, the lower displaypriority on top and then by name
+local function sortedEvents(events)
+    local list = {}
+    for _, info in ipairs(events or {}) do
         local first, last = tonumber(info.startdate), tonumber(info.enddate)
         if first and last and first > 0 and last >= first then
-            local firstKey, lastKey = dayKey(first), dayKey(last)
-            local timestamp = noonOf(first)
-            -- a broken date range must not freeze the client
-            for _ = 1, 400 do
-                local key = dayKey(timestamp)
-                if key > lastKey then
-                    break
-                end
-                days[key] = days[key] or {}
-                table.insert(days[key], {
-                    active = (info.colorlight .. 'ff'),
-                    inactive = (info.colordark .. 'ff'),
-                    description = info.description,
-                    priority = info.displaypriority,
-                    season = info.isseasonal,
-                    name = info.name,
-                    special = info.specialevent,
-                    firstDay = key == firstKey,
-                    lastDay = key == lastKey
-                })
-                timestamp = timestamp + 86400
+            local marker
+            if type(info.markertype) == 'number' then
+                marker = math.max(0, math.floor(info.markertype))
+            elseif info.isseasonal == true or info.isseasonal == 1 then
+                -- our web service (events.json of Canary) still has the key from before markertype
+                marker = MARKER_SEASONAL
             end
+            table.insert(list, {
+                name = info.name or '',
+                description = info.description or '',
+                primary = info.colorlight,
+                secondary = info.colordark,
+                priority = math.max(0, tonumber(info.displaypriority) or 0),
+                marker = marker,
+                first = noonOf(first),
+                last = noonOf(last)
+            })
         end
     end
-    return days
+    table.sort(list, function(a, b)
+        if a.priority ~= b.priority then
+            return a.priority < b.priority
+        end
+        return a.name < b.name
+    end)
+    return list
 end
 
--- cut by the real width, not by the number of letters
-local function setCutText(widget, text, limit)
-    widget:setText(text)
-    local length = #text
-    while length > 1 and widget:getTextSize().width > limit do
-        length = length - 1
-        widget:setText(text:sub(1, length) .. '...')
-    end
-end
-
-local function addDayRow(cell, index, color, textColor)
-    local row = g_ui.createWidget('CalendarDayEvent', cell)
-    row:setMarginTop(15 + (index - 1) * 16)
-    row:setBackgroundColor(color)
-    row:setColor(textColor)
-    return row
-end
-
-local function eventToolTip(events, first, last)
+-- "Name:" underlined, the description and an empty line between the events
+local function eventsToolTip(events)
     local list = {}
-    for i = first, last do
-        table.insert(list, { header = events[i].name .. ':', info = events[i].description })
+    for index, event in ipairs(events) do
+        if index > 1 then
+            table.insert(list, { cells = {} })
+        end
+        table.insert(list, { header = event.name .. ':', info = event.description })
     end
     return list
 end
 
-local function fillDayCell(cell, timestamp, inMonth)
-    local dayLabel = cell:getChildById('day')
-    local season = cell:getChildById('season')
-    for _, child in ipairs(cell:getChildren()) do
-        if child ~= dayLabel and child ~= season then
-            child:destroy()
+-- what a TibiaCalendarDay shows: an event with a marker is only an icon (one for each type), the others are a line
+-- and every line has the tooltip of the whole day
+local function dayData(events)
+    local lines, byType = {}, {}
+    for _, event in ipairs(events) do
+        if event.marker then
+            byType[event.marker] = byType[event.marker] or {}
+            table.insert(byType[event.marker], event)
+        else
+            table.insert(lines, event)
         end
     end
-
-    cell:setBackgroundColor(inMonth and '#484848' or '#414141')
-    dayLabel:setText(tostring(os.date('*t', timestamp).day))
-
-    local events = eventSchedulerDays and eventSchedulerDays[dayKey(timestamp)] or {}
-    local seasonal = false
-    for _, event in ipairs(events) do
-        seasonal = seasonal or event.season == true
+    local types, markers = {}, {}
+    for markerType in pairs(byType) do
+        table.insert(types, markerType)
     end
-    season:setVisible(seasonal)
+    table.sort(types)
+    for _, markerType in ipairs(types) do
+        table.insert(markers, { type = markerType, tooltip = eventsToolTip(byType[markerType]) })
+    end
+    return { events = lines, markers = markers, tooltip = eventsToolTip(lines) }
+end
 
-    local textColor = inMonth and '#c0c0c0' or '#909090'
-    -- when they do not fit, the last row counts the ones left
-    local shown = #events > MAX_DAY_ROWS and MAX_DAY_ROWS - 1 or #events
-    for i = 1, shown do
-        local event = events[i]
-        local row = addDayRow(cell, i, inMonth and event.active or event.inactive, textColor)
-        local mark = (event.firstDay or event.lastDay) and '*' or ''
-        setCutText(row, mark .. event.name, cell:getWidth() - 1)
-        row:setSpecialToolTip(eventToolTip(events, i, i))
+local function eventsOfDay(noon)
+    local key, events = dayKey(noon), {}
+    for _, event in ipairs(scheduledEvents or {}) do
+        local firstKey, lastKey = dayKey(event.first), dayKey(event.last)
+        if firstKey <= key and key <= lastKey then
+            local entry = table.copy(event)
+            entry.mark = key == firstKey or key == lastKey
+            table.insert(events, entry)
+        end
     end
-    if shown < #events then
-        local row = addDayRow(cell, MAX_DAY_ROWS, '#363636', textColor)
-        row:setText('+' .. (#events - shown) .. ' more')
-        row:setSpecialToolTip(eventToolTip(events, shown + 1, #events))
+    return events
+end
+
+local function isAfterServerSave(now)
+    local date = os.date('*t', now)
+    return now >= ServerTime.saveOf(date.year, date.month, date.day)
+end
+
+-- login screen. Active: running at this moment, an event starts and ends at the server save of its days.
+-- Upcoming: the events of the next day that has any starting
+function getLoginEvents(now)
+    local today, saved = dayKey(now), isAfterServerSave(now)
+    local active, upcoming, nextStart = {}, {}, nil
+    for _, event in ipairs(scheduledEvents or {}) do
+        local firstKey, lastKey = dayKey(event.first), dayKey(event.last)
+        local started = firstKey < today or firstKey == today and saved
+        local ended = lastKey < today or lastKey == today and saved
+        if started and not ended then
+            table.insert(active, event)
+        elseif not started and (not nextStart or firstKey < nextStart) then
+            nextStart = firstKey
+        end
     end
+    for _, event in ipairs(scheduledEvents or {}) do
+        local firstKey = dayKey(event.first)
+        if firstKey == nextStart and (firstKey > today or not saved) then
+            table.insert(upcoming, event)
+        end
+    end
+    return active, upcoming
 end
 
 function reloadEventsSchedulerCurrentPage()
     local today = os.date('*t')
     -- os.time takes care of months outside 1..12
-    local month = os.date('*t', dayTimestamp(today.year, today.month + calendarMonthOffset, 1))
-    local leading = (month.wday + 5) % 7 -- days of the previous month, weeks start on Monday
-
-    for index, cell in ipairs(dayCells) do
-        local timestamp = dayTimestamp(month.year, month.month, index - leading)
-        fillDayCell(cell, timestamp, os.date('*t', timestamp).month == month.month)
-    end
+    local month = os.date('*t', os.time({ year = today.year, month = today.month + calendarMonthOffset, day = 1,
+        hour = 12 }))
+    -- no highlight on today: the official window compares noon with midnight, so it never happens (seen in its prints)
+    calendarWindow.calendar:setMonth(month.year, month.month, function(noon)
+        return dayData(eventsOfDay(noon))
+    end)
 
     calendarCurrentMonth:setText(tr(MONTHS[month.month]) .. ' ' .. month.year)
-
-    local function setArrow(button, enabled)
-        button:setEnabled(enabled)
-        button:getChildById('arrow'):setOpacity(enabled and 1 or 0.35)
-    end
-    setArrow(calendarPrevButton, calendarMonthOffset > FIRST_MONTH_OFFSET)
-    setArrow(calendarNextButton, calendarMonthOffset < LAST_MONTH_OFFSET)
+    calendarPrevButton:setEnabled(calendarMonthOffset > FIRST_MONTH_OFFSET)
+    calendarNextButton:setEnabled(calendarMonthOffset < LAST_MONTH_OFFSET)
 end
 
 function onClickOnCalendar()
     -- nothing to show before the web service answers
-    if not eventSchedulerDays then
+    if not scheduledEvents then
         return
     end
 
@@ -538,18 +480,13 @@ function setEventsSchedulerTimestamp(time)
 end
 
 function reloadEventsSchedulerCalender()
-    eventSchedulerDays = buildEventDays(eventSchedulerCalendar)
+    scheduledEvents = sortedEvents(eventSchedulerCalendar)
 
-    local today = noonOf(os.time())
-    activeScheduleEvent:clearEvents()
-    for _, event in ipairs(eventSchedulerDays[dayKey(today)] or {}) do
-        activeScheduleEvent:addScheduleEvent(event, true, onClickOnCalendar)
-    end
-
-    upcomingScheduleEvent:clearEvents()
-    for _, event in ipairs(eventSchedulerDays[dayKey(today + 86400)] or {}) do
-        upcomingScheduleEvent:addScheduleEvent(event, false, onClickOnCalendar)
-    end
+    local active, upcoming = getLoginEvents(os.time())
+    local data = dayData(active)
+    data.today, data.visibleMonth = true, true
+    activeScheduleEvent:setDay(data)
+    upcomingScheduleEvent:setDay(dayData(upcoming))
 
     if calendarWindow:isVisible() then
         reloadEventsSchedulerCurrentPage()

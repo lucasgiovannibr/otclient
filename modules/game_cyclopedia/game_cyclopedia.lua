@@ -454,34 +454,8 @@ end
 Cyclopedia.watchBalances = watchBalances
 Cyclopedia.stopWatchingBalances = stopWatchingBalances
 
--- keeps the sky inside a compass rose (children "main" and "secondary") at the game time, with the
--- same 124px strip the HUD minimap uses
-function Cyclopedia.followWorldTime(sky)
-    local event
-    local function update()
-        if sky:isDestroyed() then
-            removeEvent(event)
-            return
-        end
-        local time = modules.game_minimap and modules.game_minimap.getDayTime()
-        if not time then
-            return
-        end
-        local minutes = (time.h * 60 + time.m) % 1440
-        local position = math.floor(124 / 1440 * minutes)
-        local secondaryWidth = position + 31 >= 124 and position + 31 - 124 + 1 or 0
-        local mainWidth = 31 - secondaryWidth
-
-        sky.main:setWidth(mainWidth)
-        sky.main:setImageClip({ x = position, y = 0, width = mainWidth, height = 31 })
-        sky.main:setVisible(mainWidth > 0)
-        sky.secondary:setWidth(secondaryWidth)
-        sky.secondary:setImageClip({ x = 0, y = 0, width = secondaryWidth, height = 31 })
-        sky.secondary:setVisible(secondaryWidth > 0)
-    end
-    update()
-    event = cycleEvent(update, 5000)
-end
+-- each click on a compass rose of the Cyclopedia moves the map this many pixels (CyclopediaMapDialog.qml)
+Cyclopedia.ROSE_PIXELS = 10
 
 function SelectWindow(type, isBackButtonPress)
     Cyclopedia.requestBalances()

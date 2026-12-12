@@ -11,6 +11,11 @@ TibiaFrame1PixelDown < UIWidget
   image-source: /images/ui/1pixel-down-frame
   image-border: 1
 
+// Caixa afundada com o fundo das listas (QML TibiaSunkenRectangle: Rectangle tableViewBackgroundColor #404040 com um
+// TibiaFrame1PixelDown por cima). Conteudo a 1 px da borda. Lista com barra: `__class: UIScrollArea` na instancia.
+TibiaSunkenRectangle < TibiaFrame1PixelDown
+  background-color: $tableview-background
+
 // Bloco elevado de 2 px com fundo texturizado. Variantes: escuro e "preso embaixo" (imagem de cabeca para
 
 // Moldura de 1 px com o "i" de ajuda no canto (QML TibiaFrame1PixelDownWithGuiHelp, 17 usos): TibiaGuiHelp a
@@ -143,3 +148,127 @@ TibiaVerticalSeparator < UIWidget
 // (a ancora `parent` ja usa a area de dentro do recuo). A faixa do titulo fica na borda (uicaptionframe.lua).
 TibiaPanel2PixelUpFilledWithCaption < TibiaFrame2PixelUpFilledWithCaption
   padding: $panel-caption-padding
+
+// TibiaPanelWithCaption (QML 0x1c56750): moldura com titulo que abre e fecha. Clicar em qualquer ponto da faixa do
+// titulo ou no botao alterna; o botao fica afundado com o painel aberto; fechado sobra a faixa (altura 19).
+// A tela da a altura aberta em `height` e ancora o conteudo (5 de recuo nos lados, 22 em cima). Chaves `expanded: false`
+// e `collapsible: false`; Lua em corelib/ui/uipanelwithcaption.lua (setExpanded, onExpandedChange).
+TibiaPanelWithCaption < TibiaFrame2PixelUpFilledWithCaption
+  __class: UIPanelWithCaption
+  clipping: true
+
+  UIWidget
+    id: captionArea
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: $frame-caption-height
+    cursor: pointer
+    focusable: false
+    @onClick: self:getParent():toggleExpanded()
+
+  UIButton
+    id: expandButton
+    __class: UIIconButton
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin: 3
+    size: 12 12
+    padding: 0
+    focusable: false
+    opacity: 1.0
+    source: /images/ui/miniwindow/button-expand-12x12
+    @onClick: self:getParent():toggleExpanded()
+
+    $pressed:
+      opacity: 1.0
+    $checked:
+      opacity: 1.0
+
+// TibiaTutorialMarker (C++ TTutorialMarkerQuickItem, desenho no QML 0x1dd73a0): moldura verde que pisca 10 px por fora
+// de um widget. Criar dentro da janela e chamar marker:setTarget(widget); Lua em corelib/ui/uitutorialmarker.lua.
+// O oficial arredonda os cantos (raio 5); o motor nao tem raio de borda, entao aqui sao retos.
+TibiaTutorialMarker < UIWidget
+  __class: UITutorialMarker
+  phantom: true
+  focusable: false
+  border-width: $tutorial-marker-border-width
+  border-color: $tutorial-marker-color
+
+// TibiaRectangleHighlight (QML 0x1c6c590): moldura dourada de 1 px, por fora do widget (margem -1), que avisa de algo
+// novo ou marca o botao principal. Declarar como filho do widget destacado; some quando ele esta desativado.
+// Imagem oficial rectangle-highlight (108x22) esticada como a BorderImage do Qt. Sao quatro tiras, medidas por
+// corelib/ui/uirectanglehighlight.lua, porque o image-border daqui repete a borda em vez de esticar.
+TibiaRectangleHighlight < UIWidget
+  __class: UIRectangleHighlight
+  anchors.fill: parent
+  margin: -1
+  phantom: true
+  focusable: false
+
+  $disabled:
+    opacity: 0
+
+  UIWidget
+    id: highlightTop
+    anchors.fill: parent
+    image-source: /images/ui/rectangle-highlight
+    image-clip: 0 0 108 1
+    phantom: true
+
+  UIWidget
+    id: highlightBottom
+    anchors.fill: parent
+    image-source: /images/ui/rectangle-highlight
+    image-clip: 0 21 108 1
+    phantom: true
+
+  UIWidget
+    id: highlightLeft
+    anchors.fill: parent
+    image-source: /images/ui/rectangle-highlight
+    image-clip: 0 1 1 20
+    phantom: true
+
+  UIWidget
+    id: highlightRight
+    anchors.fill: parent
+    image-source: /images/ui/rectangle-highlight
+    image-clip: 107 1 1 20
+    phantom: true
+
+// TibiaClampSelection (QML 0x1c0d710): quatro setas brancas que apontam para o item escolhido. Cada seta tem 7 px e
+// fica dentro deste widget, colada na borda: `anchors.fill: <item>` com `margin: -(marginToParent oficial + 7)`.
+// O motor gira em torno de um pixel inteiro: as margens de 1 px recentram as setas giradas.
+ClampSelector < UIWidget
+  size: 7 7
+  image-source: /images/ui/clamp_selector
+  image-smooth: false
+  phantom: true
+
+TibiaClampSelection < UIWidget
+  phantom: true
+  focusable: false
+
+  ClampSelector
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+
+  ClampSelector
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    rotation: 90
+    margin-right: -1
+
+  ClampSelector
+    anchors.bottom: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    rotation: 180
+    margin-bottom: -1
+    margin-left: 1
+
+  ClampSelector
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    rotation: 270
+    margin-top: 1

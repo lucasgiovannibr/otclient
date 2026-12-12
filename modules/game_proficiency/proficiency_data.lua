@@ -587,28 +587,25 @@ function ProficiencyData:formatFloatValue(value, roundFloat, perkType)
 end
 
 -- Get image source and clip for a perk
+PERK_ICON_SIZE = 32
+AUGMENT_ICON_SIZE = 16
+
 function ProficiencyData:getImageSourceAndClip(perkData)
     if perkData.IconSource then
-        return proficiencyImage(perkData.IconSource), perkData.IconOffset or "0 0"
+        return PERK_IMAGE_PATH .. perkData.IconSource, perkData.IconOffset or "0 0"
     end
     local perkType = perkData.Type
     local data = PerkVisualData[perkType]
-    local source = (data and data.source) or "icons-0"
-    local imagePath = proficiencyImage(source)
+    local source = (data and data.source) or "icons-weaponmastery"
+    local imagePath = PERK_IMAGE_PATH .. source
 
     if not data then
         return imagePath, "0 0"
     end
 
     if perkType == PERK_SPELL_AUGMENT then
-        local spellData = SpellAugmentIcons[perkData.SpellId]
-        if spellData then
-            if spellData.source then
-                return proficiencyImage(spellData.source), spellData.imageOffset
-            end
-            return imagePath, spellData.imageOffset
-        end
-        return imagePath, "0 0"
+        local spell = Spells.getSpellDataById(perkData.SpellId)
+        return SpelllistSettings.Default.iconFile, ((spell and spell.clientId or 0) * PERK_ICON_SIZE) .. " 0"
     end
 
     if perkType == PERK_BESTIARY_DAMAGE then

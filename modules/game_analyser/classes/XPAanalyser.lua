@@ -73,7 +73,6 @@ if not XPAnalyser then
 	}
 	XPAnalyser.__index = XPAnalyser
 end
-local targetMaxMargin = 142
 
 function expForLevel(level)
   return math.floor((50*level*level*level)/3 - 100*level*level + (850*level)/3 - 200)
@@ -88,6 +87,15 @@ function XPAnalyser.create()
 	
 	if not XPAnalyser.window then
 		return
+	end
+
+	-- right click on the gauge or on the graph: the same menu as the window button
+	for _, id in ipairs({ 'gauge', 'graphPanel' }) do
+		XPAnalyser.window.contentsPanel[id].onMouseRelease = function(_, mousePos, mouseButton)
+			if mouseButton == MouseRightButton then
+				return onXPExtra(mousePos)
+			end
+		end
 	end
 
 	-- Hide buttons we don't want
@@ -157,15 +165,7 @@ function XPAnalyser:reset(allTimeDps, allTimeHps)
 	XPAnalyser.target = 0
 
 	XPAnalyser.window.contentsPanel.graphPanel:clear()
-	
-	-- Initialize graph if it doesn't exist
-	if XPAnalyser.window.contentsPanel.graphPanel:getGraphsCount() == 0 then
-		XPAnalyser.window.contentsPanel.graphPanel:createGraph()
-		XPAnalyser.window.contentsPanel.graphPanel:setLineWidth(1, 1)
-		XPAnalyser.window.contentsPanel.graphPanel:setLineColor(1, TextColors.red) --"#f55e5e"
-	end
-	
-	XPAnalyser.window.contentsPanel.graphPanel:addValue(1, 0)
+	XPAnalyser.window.contentsPanel.graphPanel:addSample(0)
 
 	XPAnalyser:updateWindow()
 	-- g_game.resetExperienceData() -- Function doesn't exist, removing call
@@ -290,15 +290,7 @@ function XPAnalyser:updateExpensiveUI()
 	end
 
 	-- Update target gauge
-	if XPAnalyser.target == 0 and XPAnalyser.xpHour == 0 then
-		XPAnalyser.window.contentsPanel.xpBG.xpArrow:setMarginLeft(targetMaxMargin / 2)
-	else
-		local target = math.max(1, (XPAnalyser.target or 1))
-		local current = XPAnalyser.xpHour
-		local percent = (current * 71) / target
-		local marginLeft = math.min(targetMaxMargin, math.ceil(percent))
-		XPAnalyser.window.contentsPanel.xpBG.xpArrow:setMarginLeft(marginLeft)
-	end
+	contentsPanel.gauge:setValues(XPAnalyser.xpHour, XPAnalyser.target)
 
 	-- Update tooltip
 	XPAnalyser:updateTooltip()
@@ -309,13 +301,7 @@ function XPAnalyser:updateGraph()
 		return
 	end
 	
-	-- Ensure graph exists before adding value
-	if XPAnalyser.window.contentsPanel.graphPanel:getGraphsCount() == 0 then
-		XPAnalyser.window.contentsPanel.graphPanel:createGraph()
-		XPAnalyser.window.contentsPanel.graphPanel:setLineWidth(1, 1)
-		XPAnalyser.window.contentsPanel.graphPanel:setLineColor(1, TextColors.red)
-	end
-	XPAnalyser.window.contentsPanel.graphPanel:addValue(1, math.max(0, XPAnalyser.xpHour))
+	XPAnalyser.window.contentsPanel.graphPanel:addSample(math.max(0, XPAnalyser.xpHour))
 end
 
 function XPAnalyser:updateGraphics()
@@ -434,8 +420,8 @@ function onXPExtra(mousePosition)
   end
 
   local rawXpVisible = XPAnalyser.window.contentsPanel.rawXpLabel:isVisible()
-  local gaugeVisible = XPAnalyser.window.contentsPanel.xpBG:isVisible()
-  local graphVisible = XPAnalyser.window.contentsPanel.xpGraphBG:isVisible()
+  local gaugeVisible = XPAnalyser.window.contentsPanel.gauge:isVisible()
+  local graphVisible = XPAnalyser.window.contentsPanel.graphPanel:isVisible()
 
 	local menu = g_ui.createWidget('PopupMenu')
 	menu:setGameMenu(true)
@@ -473,10 +459,10 @@ function XPAnalyser:checkAnchos()
 		XPAnalyser.window.contentsPanel.xpHour:addAnchor(AnchorTop, 'xpHourLabel', AnchorTop)
 	end
 
-	if XPAnalyser.window.contentsPanel.xpBG:isVisible() then
-		XPAnalyser.window.contentsPanel.xpGraphBG:addAnchor(AnchorTop, 'separatorGauge', AnchorBottom)
+	if XPAnalyser.window.contentsPanel.gauge:isVisible() then
+		XPAnalyser.window.contentsPanel.graphPanel:addAnchor(AnchorTop, 'separatorGauge', AnchorBottom)
 	else
-		XPAnalyser.window.contentsPanel.xpGraphBG:addAnchor(AnchorTop, 'separatorPercent', AnchorBottom)
+		XPAnalyser.window.contentsPanel.graphPanel:addAnchor(AnchorTop, 'separatorPercent', AnchorBottom)
 	end
 end
 
@@ -500,7 +486,7 @@ function XPAnalyser:setRawXPVisible(value)
 end
 
 function XPAnalyser:setGaugeVisible(value)
-	XPAnalyser.window.contentsPanel.xpBG:setVisible(value)
+	XPAnalyser.window.contentsPanel.gauge:setVisible(value)
 	XPAnalyser.window.contentsPanel.separatorGauge:setVisible(value)
 
 	XPAnalyser.gaugeVisible = value
@@ -508,9 +494,7 @@ function XPAnalyser:setGaugeVisible(value)
 end
 
 function XPAnalyser:setGraphVisible(value)
-	XPAnalyser.window.contentsPanel.xpGraphBG:setVisible(value)
 	XPAnalyser.window.contentsPanel.graphPanel:setVisible(value)
-	XPAnalyser.window.contentsPanel.graphHorizontal:setVisible(value)
 
 	XPAnalyser.graphVisible = value
 	XPAnalyser:checkAnchos()
@@ -524,14 +508,16 @@ function XPAnalyser:openTargetConfig()
 
 	window.onEnter = function()
 		local value = window.contentPanel.xpTarget:getText()
-		XPAnalyser.target = tonumber(value)
+		XPAnalyser.target = tonumber(value) or 0
+		XPAnalyser:updateWindow()
 		window:hide()
 	end
 	window.contentPanel.xpTarget:setText(tonumber(XPAnalyser.target) or '0')
 
 	window.contentPanel.ok.onClick = function()
 		local value = window.contentPanel.xpTarget:getText()
-		XPAnalyser.target = tonumber(value)
+		XPAnalyser.target = tonumber(value) or 0
+		XPAnalyser:updateWindow()
 		window:hide()
 	end
 	window.contentPanel.cancel.onClick = function()

@@ -224,8 +224,6 @@ ForgeController.baseSelected = {
     id = -1,
     tier = 0,
     clip = {},
-    imagePath = nil,
-    rarityClipObject = nil,
     count = 0,
     countLabel = "0/1",
     key = "",
@@ -783,11 +781,6 @@ local function handleFusionItems(data)
             item.bigClip = Helpers.getBigTierClip(item.tier)
         end
 
-        local _, imagePath, rarityClipObject = ItemsDatabase.getClipAndImagePath(item.id)
-        if imagePath then
-            item.imagePath = imagePath
-            item.rarityClipObject = rarityClipObject
-        end
 
         item.countLabel = string.format("%d/%d", item.count, 1)
         table.insert(currentList, item)
@@ -802,6 +795,72 @@ local function handleFusionItems(data)
 
     return currentList
 end
+
+-- the four item grids (TibiaItemSelectionGrid). The HTML compares the list by reference, so the same table is
+-- returned until an item really changes
+local gridSources = {
+    fusion = function()
+        return ForgeController.fusion.currentList
+    end,
+    -- convergence fusion: another item of the same slot and tier, or a second copy of the same one
+    fusionTarget = function()
+        local selected, items = ForgeController.fusion.selected, {}
+        for _, item in ipairs(selected.id ~= -1 and ForgeController.fusion.convergenceItems or {}) do
+            if item.tier == selected.tier and item.slot == selected.slot and
+                (item.key ~= selected.key or item.count >= 2) then
+                table.insert(items, item)
+            end
+        end
+        return items
+    end,
+    donors = function()
+        return ForgeController.transfer.currentList.donors
+    end,
+    receivers = function()
+        local selected, items = ForgeController.transfer.selected, {}
+        for _, item in ipairs(selected.id ~= -1 and ForgeController.transfer.currentList.receivers or {}) do
+            if item.id ~= selected.id and item.slot == selected.slot then
+                table.insert(items, item)
+            end
+        end
+        return items
+    end
+}
+local gridCache = {}
+
+function ForgeController:gridItems(name)
+    local items, parts = gridSources[name]() or {}, {}
+    for _, item in ipairs(items) do
+        table.insert(parts, string.format('%s:%s:%s', item.key, item.count, tostring(item.slot)))
+    end
+    local signature = table.concat(parts, ',')
+    local cached = gridCache[name]
+    if not cached or cached.signature ~= signature then
+        cached = { signature = signature, entries = {} }
+        for _, item in ipairs(items) do
+            table.insert(cached.entries, {
+                id = item.id, tier = item.tier, key = item.key, countText = tostring(item.count), item = item
+            })
+        end
+        gridCache[name] = cached
+    end
+    return cached.entries
+end
+
+ForgeController.gridClick = {
+    fusion = function(entry)
+        ForgeController.fusion.handleSelect(entry.item)
+    end,
+    fusionTarget = function(entry)
+        ForgeController:handleSelectTarget(entry.item, false)
+    end,
+    donors = function(entry)
+        ForgeController.transfer.handleSelect(entry.item)
+    end,
+    receivers = function(entry)
+        ForgeController:handleSelectTarget(entry.item, true)
+    end
+}
 
 function ForgeController:handleSelect(data, item, isTransfer)
     data.selected = cloneValue(ForgeController.baseSelected)
@@ -837,21 +896,11 @@ function ForgeController:handleSelect(data, item, isTransfer)
         data.selected.targetTier = data.selected.tier + 1
         data.selected.targetClip = ItemsDatabase.getTierClip(data.selected.targetTier)
         data.selected.targetBigClip = Helpers.getBigTierClip(data.selected.targetTier)
-        local _, imagePath, rarityClipObject = ItemsDatabase.getClipAndImagePath(data.selected.id)
-        if imagePath then
-            data.selected.imagePath = imagePath
-            data.selected.rarityClipObject = rarityClipObject
-        end
 
         if not isConvergence then
             data.selectedTarget = cloneValue(item)
             data.selectedTarget.targetTier = data.selectedTarget.tier + 1
             data.selectedTarget.targetClip = ItemsDatabase.getTierClip(data.selectedTarget.targetTier)
-            local _, imagePath, rarityClipObject = ItemsDatabase.getClipAndImagePath(data.selectedTarget.id)
-            if imagePath then
-                data.selectedTarget.imagePath = imagePath
-                data.selectedTarget.rarityClipObject = rarityClipObject
-            end
         end
     end
 
@@ -898,11 +947,6 @@ function ForgeController:handleSelectTarget(item, isTransfer)
 
     data.selectedTarget.targetTier = targetTier
     data.selectedTarget.clip = ItemsDatabase.getTierClip(data.selectedTarget.targetTier)
-    local _, imagePath, rarityClipObject = ItemsDatabase.getClipAndImagePath(item.id)
-    if imagePath then
-        data.selectedTarget.imagePath = imagePath
-        data.selectedTarget.rarityClipObject = rarityClipObject
-    end
 
     if ForgeController.currentDust < requiredDust(data) then return end
 
@@ -978,11 +1022,6 @@ local function handleTransferItems(data)
                     item.clip = ItemsDatabase.getTierClip(item.tier)
                     item.bigClip = Helpers.getBigTierClip(item.tier)
                 end
-                local _, imagePath, rarityClipObject = ItemsDatabase.getClipAndImagePath(item.id)
-                if imagePath then
-                    item.imagePath = imagePath
-                    item.rarityClipObject = rarityClipObject
-                end
                 item.countLabel = string.format("%d/%d", item.count, 1)
                 table.insert(currentList[transferType], item)
             end
@@ -1011,11 +1050,6 @@ local function handleParseConvergenceFusionItems(data)
                 item.bigClip = Helpers.getBigTierClip(item.tier)
             end
 
-            local _, imagePath, rarityClipObject = ItemsDatabase.getClipAndImagePath(item.id)
-            if imagePath then
-                item.imagePath = imagePath
-                item.rarityClipObject = rarityClipObject
-            end
 
             table.insert(parsedItemsBySlot, item)
         end

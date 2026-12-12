@@ -16,47 +16,13 @@
           <div class="transfer-select-container">
             <span class="transfer-header">Select Item For Fusion</span>
             <div class="transfer-select-wrapper">
-              <div class="transfer-list-box">
-              <div
-                class="transfer-select-donnor-container"
-                layout="type: grid; cell-size: 34 34;cell-spacing:2;num-columns:4"
-              >
-                <div
-                  *for="local item in (self.fusion.currentList or {})"
-                  onclick="self.fusion.handleSelect(item)"
-                  onhover="self:handleDescription('fusion-select-item')"
-                >
-                  <div
-                    class="item-to-select"
-                    onhover="self:handleDescription('fusion-select-item')"
-                  >
-                    <img
-                      *image-source="item.imagePath"
-                      *image-clip="item.rarityClipObject"
-                      *border-width="1"
-                      *border-color="self.fusion.selected.key == item.key and 'white' or 'transparent'"
-                      class="item-rarity"
-                    />
-                    <UIItem
-                      *item-id="item.id"
-                      style="
-                        height: 32px;
-                        width: 32px;
-                        align-items: center;
-                        padding-left: 2px;
-                      "
-                    />
-                    <img
-                      *if="item.tier>0"
-                      class="item-tier-strip"
-                      src="/images/inventory/tiers-strip.png"
-                      *image-clip="item.clip"
-                    />
-                    <label class="item-count">{{item.count}}</label>
-                  </div>
-                </div>
-              </div>
-              </div>
+              <TibiaItemSelectionGrid
+                class="item-grid"
+                *items="self:gridItems('fusion')"
+                *selected-key="self.fusion.selected.key"
+                *item-click="self.gridClick.fusion"
+                onhover="self:handleDescription('fusion-select-item')"
+              ></TibiaItemSelectionGrid>
               <div class="transfer-select-donnor-center" style="width: 182px">
                 <div class="transfer-select-arrows-container" style="padding-left: 37px; width: 88px">
                   <img
@@ -122,43 +88,13 @@
             <span class="transfer-header">{{self.fusion.title}}</span>
             <div class="transfer-requirements-wrapper">
               <div *if="self.fusion.isConvergence" style="width: 167px; height: 85px">
-              <div
-                height="85"
-                class="transfer-select-donnor-container"
-                layout="type: grid; cell-size: 34 34;cell-spacing:2;num-columns:4"
-              >
-                <div
-                  *for="local item in (self.fusion.convergenceItems or {})"
-                  *if="self.fusion.isConvergence and self.fusion.selected.id ~= -1 and item.tier == self.fusion.selected.tier and item.slot == self.fusion.selected.slot and (item.key ~= self.fusion.selected.key or item.count >= 2)"
-                  onclick="self:handleSelectTarget(item, false)"
-                >
-                  <div class="item-to-select">
-                    <img
-                      *image-source="item.imagePath"
-                      *image-clip="item.rarityClipObject"
-                      *border-width="1"
-                      *border-color="self.fusion.selectedTarget.key == item.key and 'white' or 'transparent'"
-                      class="item-rarity"
-                    />
-                    <UIItem
-                      *item-id="item.id"
-                      style="
-                        height: 32px;
-                        width: 32px;
-                        align-items: center;
-                        padding-left: 2px;
-                      "
-                    />
-                    <img
-                      *if="item.tier>0"
-                      class="item-tier-strip"
-                      src="/images/inventory/tiers-strip.png"
-                      *image-clip="item.clip"
-                    />
-                    <label class="item-count">{{item.count}}</label>
-                  </div>
-                </div>
-              </div>
+                <TibiaItemSelectionGrid
+                  class="item-grid"
+                  *items="self:gridItems('fusionTarget')"
+                  *selected-key="self.fusion.selectedTarget.key"
+                  *item-click="self.gridClick.fusionTarget"
+                  onhover="self:handleDescription('fusion-select-item')"
+                ></TibiaItemSelectionGrid>
               </div>
               <div
                 class="transfer-requirement-item-container"
@@ -380,48 +316,13 @@
           <div class="transfer-select-container">
             <span class="transfer-header">Select Items for the Transfer</span>
             <div class="transfer-select-wrapper">
-              <div class="transfer-list-box">
-              <div
-                class="transfer-select-donnor-container"
-                layout="type: grid; cell-size: 34 34;cell-spacing:2;num-columns:4"
-                onhover="self:handleDescription('transfer-donors-items')"
-              >
-                <div
-                  *for="local item in (self.transfer.currentList.donors or {})"
-                  onclick="self.transfer.handleSelect(item)"
-                >
-                  <div
-                    class="item-to-select"
-                    onhover="self:handleDescription('transfer-cost-donor-item')"
-                  >
-                    <img
-                      *if="item.imagePath"
-                      *image-source="item.imagePath"
-                      *image-clip="item.rarityClipObject"
-                      *border-width="1"
-                      *border-color="self.transfer.selected and self.transfer.selected.key == item.key and 'white' or 'transparent'"
-                      class="item-rarity"
-                    />
-                    <UIItem
-                      *item-id="item.id"
-                      style="
-                        height: 32px;
-                        width: 32px;
-                        align-items: center;
-                        padding-left: 2px;
-                      "
-                    />
-                    <img
-                      *if="item.tier>0"
-                      class="item-tier-strip"
-                      src="/images/inventory/tiers-strip.png"
-                      *image-clip="item.clip"
-                    />
-                    <label class="item-count">{{item.count}}</label>
-                  </div>
-                </div>
-              </div>
-              </div>
+              <TibiaItemSelectionGrid
+                class="item-grid"
+                *items="self:gridItems('donors')"
+                *selected-key="self.transfer.selected.key"
+                *item-click="self.gridClick.donors"
+                onhover="self:handleDescription('transfer-cost-donor-item')"
+              ></TibiaItemSelectionGrid>
               <div class="transfer-select-donnor-center">
                 <div class="transfer-select-arrows-container" style="padding-left: 37px; width: 88px">
                   <img
@@ -457,49 +358,13 @@
                   >
                 </div>
               </div>
-              <div class="transfer-list-box" *if="self.transfer.selected and self.transfer.selected.key">
-              <div
-                class="transfer-select-donnor-container"
-                layout="type: grid; cell-size: 34 34;cell-spacing:2;num-columns:4"
-                onhover="self:handleDescription('transfer-donors-items')"
-              >
-                <div
-                  *for="local item in (self.transfer.currentList.receivers or {})"
-                  *if="self.transfer.selected and self.transfer.selected.id ~= item.id and self.transfer.selected.slot == item.slot"
-                  onclick="self:handleSelectTarget(item, true)"
-                  *border-width="1"
-                  *border-color="self.transfer.selectedTarget.key == item.key and 'white' or 'transparent'"
-                  onhover="self:handleDescription('transfer-cost-receiver-item')"
-                >
-                  <div class="item-to-select">
-                    <img
-                      onhover="self:handleDescription('transfer-cost-receiver-item')"
-                      *image-source="item.imagePath"
-                      *image-clip="item.rarityClipObject"
-                      *border-width="1"
-                      *border-color="self.transfer.selectedTarget.key == item.key and 'white' or 'transparent'"
-                      class="item-rarity"
-                    />
-                    <UIItem
-                      *item-id="item.id"
-                      style="
-                        height: 32px;
-                        width: 32px;
-                        align-items: center;
-                        padding-left: 2px;
-                      "
-                    />
-                    <img
-                      *if="item.tier>0"
-                      class="item-tier-strip"
-                      src="/images/inventory/tiers-strip.png"
-                      *image-clip="item.clip"
-                    />
-                    <label class="item-count">{{item.count}}</label>
-                  </div>
-                </div>
-              </div>
-              </div>
+              <TibiaItemSelectionGrid
+                class="item-grid"
+                *items="self:gridItems('receivers')"
+                *selected-key="self.transfer.selectedTarget.key"
+                *item-click="self.gridClick.receivers"
+                onhover="self:handleDescription('transfer-cost-receiver-item')"
+              ></TibiaItemSelectionGrid>
             </div>
           </div>
 

@@ -3,7 +3,7 @@ Cyclopedia.House = {}
 
 -- packets and request types (see src/client/const.h)
 local OPCODE_AUCTION_MESSAGE, OPCODE_HOUSE_LIST = 195, 199
-local STATE_AVAILABLE, STATE_RENTED, STATE_TRANSFER, STATE_MOVEOUT = 0, 2, 3, 4
+local STATE_AVAILABLE, STATE_UNOCCUPIED, STATE_RENTED, STATE_TRANSFER, STATE_MOVEOUT = 0, 1, 2, 3, 4
 local ACTION_LIST, ACTION_BID, ACTION_MOVEOUT, ACTION_TRANSFER = 0, 1, 2, 3
 local ACTION_CANCEL_MOVEOUT, ACTION_CANCEL_TRANSFER, ACTION_ACCEPT_TRANSFER, ACTION_REJECT_TRANSFER = 4, 5, 6, 7
 
@@ -11,19 +11,94 @@ local OWN_HOUSES = "Own Houses"
 local STATES = { "All States", "Auctioned", "Rented" }
 local SORTS = { "Sort by name", "Sort by size", "Sort by rent", "Sort by bid", "Sort by auction end" }
 
--- the list carries, for each auctioned house, why this character cannot bid on it (0 = it can)
-local bidBlockers = {
-    [3] = "Characters without a vocation cannot bid on a house.",
-    [5] = "You need a Premium account to bid on a house.",
-    [6] = "Only guild leaders can bid on a guildhall.",
-    [7] = "Your account already holds the highest bid for another house.",
-    [17] = "Your bank balance is too low: it must cover the rent plus the highest bid.",
-    [21] = "The guild bank balance is too low.",
-    [24] = "The server could not check this house."
+-- Why an action is not possible, by the code of the server (0 = it is possible). The three lists and their order are
+-- the ones of client.exe 15.40 (houses_error_message_*). The official texts 4, 12 and 13 of the bid also say until when
+-- and how many houses, which come in the packet 0xC6 that the engine drops: here they are without the numbers.
+local BID_ERRORS = {
+    [1] = "Incorrect character name or password.",
+    [2] = "Your character does not live on this game world.",
+    [3] = "Characters on the beginner's island are not allowed to rent houses.",
+    [4] = "You have been excluded from any auction because you still owe your old landlord the rent for the last month.",
+    [5] = "Houses can only be rented by characters on Premium accounts.",
+    [6] = "A guildhall may only be rented by a leader of an active guild.",
+    [7] = "You cannot bid for a house as long as one of your characters has still an open house transfer.",
+    [8] = "This house is not auctioned.",
+    [9] = "Auction has already ended.",
+    [10] = "Your bid limit must be higher than the current highest bid.",
+    [11] = "A character of your account already holds the highest bid for another house. You may only bid for one house at the same time.",
+    [12] = "The characters of your account may not own more houses.",
+    [13] = "The characters of your account may not own more houses on this world.",
+    [14] = "A character of your account already owns a guildhall. You cannot own more than one guildhall per account.",
+    [15] = "A character of your account already owns a guildhall. You cannot own more than one guildhall per account.",
+    [16] = "You may not raise bids while you are online. Please log out first.",
+    [17] = "Your character's bank account balance is too low to pay the bid and the rent for the first month.",
+    [18] = "You cannot bid for a house as long as there is a pending Character World Transfer for this character.",
+    [19] = "You cannot bid for a house as long as your account is frozen.",
+    [20] = "This house is scheduled for renovation and cannot be rented.",
+    [21] = "The balances of your guild bank account and your character's bank account are too low to pay the bid and the rent for the first month.",
+    [22] = "You need to wait until your current house transfer has been completed before you can bid for another house.",
+    [23] = "You cannot bid for a house while your character is listed on the character bazaar."
 }
 
-local function bidBlocker(code)
-    return bidBlockers[code] or string.format("The server does not allow bidding on this house (code %d).", code)
+local OWN_HOUSE_ERRORS = {
+    [1] = "Incorrect password.",
+    [2] = "You are not the owner of this house.",
+    [3] = "You cannot change the status of this guildhall because you are no longer the leader of an active guild.",
+    [4] = "A character with this name does not exist.",
+    [5] = "This character does not live on this game world.",
+    [6] = "This character is currently excluded from all auctions and may not rent any new houses.",
+    [7] = "Houses may only be transferred to characters on Premium accounts.",
+    [8] = "A guildhall may only be transferred to a leader of an active guild.",
+    [9] = "A character of this account already owns a guildhall. It is not possible to own more than one guildhall per account.",
+    [10] = "The characters of this account may not rent more houses.",
+    [11] = "The characters of this account may not rent more houses on this world.",
+    [12] = "This character cannot accept a house transfer because a character of this account is currently bidding for a house.",
+    [13] = "A character of this account has already accepted a house transfer. You need to wait until the first transfer has been completed before you can transfer this house.",
+    [14] = "Internal error.",
+    [15] = "The transfer has already been accepted.",
+    [16] = "Characters on the beginner's island are not allowed to rent houses.",
+    [17] = "Please select a date in the future.",
+    [18] = "Please select a date within the next 30 days.",
+    [19] = "You already own this house.",
+    [20] = "You cannot accept a transfer of a guildhall if you are about to resign from leadership.",
+    [21] = "Internal error.",
+    [22] = "You cannot transfer the house to another account because your account is scheduled for deletion or already deleted.",
+    [23] = "You have an unacknowledged rule violation record in your account.",
+    [24] = "Your account is frozen.",
+    [25] = "You can only transfer one house at a time.",
+    [26] = "You may not transfer this house as long as you are bidding for a house.",
+    [27] = "You cannot transfer or terminate this house, or cancel a pending transfer while your character is listed on the character bazaar.",
+    [28] = "You cannot transfer this house to a character which is currently listed on the character bazaar."
+}
+
+local INCOMING_TRANSFER_ERRORS = {
+    [1] = "Incorrect password.",
+    [2] = "This character is not the designated new owner of this house.",
+    [3] = "You cannot accept a house transfer as long as one of your characters is bidding for a house.",
+    [4] = "A character of your account has already accepted a house transfer. You need to wait until the first transfer has been completed before you can accept a further transfer.",
+    [5] = "You cannot accept a transfer of a guildhall because you are not the leader of an active guild.",
+    [6] = "You may not rent any new houses as long as you are banished.",
+    [7] = "The transfer has already been accepted.",
+    [8] = "Characters on the beginner's island are not allowed to rent houses.",
+    [9] = "Houses may only be transferred to characters on Premium accounts.",
+    [10] = "You are currently excluded from all auctions.",
+    [11] = "You may not rent more houses.",
+    [12] = "You may not rent more houses on this world.",
+    [13] = "You cannot rent more than one guildhall on an account.",
+    [14] = "You cannot accept a transfer of a guildhall if you want to resign from leadership.",
+    [15] = "You may not rent any new houses as long as your account is frozen.",
+    [16] = "The house is scheduled for renovation and can not be rented.",
+    [17] = "You may not rent any new houses as long as you have an unacknowledged rule violation record in your account.",
+    [18] = "You cannot rent a new house while your character is listed on the character bazaar."
+}
+
+local INTERNAL_ERROR = "Internal error"
+
+local function reasonOf(errors, code)
+    if not code or code == 0 then
+        return nil
+    end
+    return tr(errors[code] or INTERNAL_ERROR)
 end
 
 local data = nil          -- fixed data from the assets
@@ -35,11 +110,6 @@ local footer = {}
 
 local ICONS = "/game_cyclopedia/images/houses/"
 
-local ROSE_STEPS = {
-    n = { 0, -1 }, ne = { 1, -1 }, e = { 1, 0 }, se = { 1, 1 },
-    s = { 0, 1 }, sw = { -1, 1 }, w = { -1, 0 }, nw = { -1, -1 }
-}
-
 local function formatThousands(value)
     if value >= 1000 then
         return comma_value(math.floor(value / 1000)) .. " k"
@@ -47,31 +117,9 @@ local function formatThousands(value)
     return comma_value(value)
 end
 
--- European summer time: from the last Sunday of March to the last Sunday of October, 01:00 UTC
-local function isSummerTime(timestamp)
-    local year = os.date("!*t", timestamp).year
-    local function lastSunday(month)
-        -- day of the week of the 31st, computed at noon to stay clear of time zones
-        local weekDay = os.date("*t", os.time({ year = year, month = month, day = 31, hour = 12 })).wday
-        local day = 31 - (weekDay - 1)
-        local days = 0
-        for y = 1970, year - 1 do
-            days = days + ((y % 4 == 0 and (y % 100 ~= 0 or y % 400 == 0)) and 366 or 365)
-        end
-        local lengths = { 31, (year % 4 == 0 and (year % 100 ~= 0 or year % 400 == 0)) and 29 or 28, 31, 30, 31, 30, 31,
-            31, 30, 31, 30, 31 }
-        for m = 1, month - 1 do
-            days = days + lengths[m]
-        end
-        return (days + day - 1) * 86400 + 3600
-    end
-    return timestamp >= lastSunday(3) and timestamp < lastSunday(10)
-end
-
--- server times are shown like the official client, in Central European time
-local function formatDate(timestamp)
-    local summer = isSummerTime(timestamp)
-    return os.date("!%b %d, %H:%M", timestamp + (summer and 7200 or 3600)) .. (summer and " CEST" or " CET")
+-- server times, in Central European time: whole, or short where it does not fit (paidUntilStringMulti of the QML)
+local function dateTexts(timestamp)
+    return { ServerTime.format(timestamp), ServerTime.formatShort(timestamp) }
 end
 
 local function formatRemaining(timestamp)
@@ -92,13 +140,14 @@ end
 
 -- server packets -----------------------------------------------------------------------------------
 -- the engine reads the house list and drops it, so it is read here (same layout as
--- ProtocolGame::parseCyclopediaHouseList)
+-- ProtocolGame::parseCyclopediaHouseList). The error bytes are in the order of the fields of client.exe.
+-- ASSUMED(15.40): the first one of the owner is the move out and the second the transfer (Canary always sends 0)
 local function readHouseList(protocol, msg)
     local list = {}
     local count = msg:getU16()
     for _ = 1, count do
         local house = { id = msg:getU32() }
-        msg:getU8() -- renovation / available
+        house.rentable = msg:getU8() ~= 0 -- 0 = scheduled for renovation
         house.state = msg:getU8()
         if house.state == STATE_AVAILABLE then
             house.bidder = msg:getString()
@@ -116,16 +165,16 @@ local function readHouseList(protocol, msg)
             house.paidUntil = msg:getU32()
             house.isOwner = msg:getU8() == 1
             if house.isOwner then
-                msg:getU8()
-                msg:getU8()
+                house.moveOutError = msg:getU8()
+                house.transferError = msg:getU8()
             end
         elseif house.state == STATE_TRANSFER then
             house.owner = msg:getString()
             house.paidUntil = msg:getU32()
             house.isOwner = msg:getU8() == 1
             if house.isOwner then
-                msg:getU8()
-                msg:getU8()
+                house.moveOutError = msg:getU8()
+                house.transferError = msg:getU8()
             end
             house.transferDate = msg:getU32()
             house.newOwner = msg:getString()
@@ -134,20 +183,20 @@ local function readHouseList(protocol, msg)
             house.isNewOwner = msg:getU8() == 1
             if house.isNewOwner then
                 house.acceptError = msg:getU8()
-                msg:getU8()
+                house.rejectError = msg:getU8()
             end
             if house.isOwner then
-                msg:getU8()
+                house.cancelTransferError = msg:getU8()
             end
         elseif house.state == STATE_MOVEOUT then
             house.owner = msg:getString()
             house.paidUntil = msg:getU32()
             house.isOwner = msg:getU8() == 1
             if house.isOwner then
-                msg:getU8()
-                msg:getU8()
+                house.moveOutError = msg:getU8()
+                house.transferError = msg:getU8()
                 house.moveDate = msg:getU32()
-                msg:getU8()
+                house.cancelMoveOutError = msg:getU8()
             else
                 house.moveDate = msg:getU32()
             end
@@ -157,42 +206,46 @@ local function readHouseList(protocol, msg)
     Cyclopedia.loadHouseList(list)
 end
 
-local actionMessages = {
-    [ACTION_BID] = "Your bid was successful.",
-    [ACTION_MOVEOUT] = "You have successfully initiated your move out.",
-    [ACTION_TRANSFER] = "You have successfully initiated the transfer of your house.",
-    [ACTION_CANCEL_MOVEOUT] = "You have successfully cancelled your move out.",
-    [ACTION_CANCEL_TRANSFER] = "You have successfully cancelled the transfer. You will keep the house.",
-    [ACTION_ACCEPT_TRANSFER] = "You have successfully accepted the transfer.",
-    [ACTION_REJECT_TRANSFER] = "You have rejected the transfer."
+-- success and failure of each action, and the list of reasons of the failure
+local RESULTS = {
+    [ACTION_BID] = { "Your bid was successful. You are currently holding the highest bid.", "Bid failed.", BID_ERRORS },
+    [ACTION_MOVEOUT] = { "You have successfully initiated your move out.", "Setting up your move out failed.",
+        OWN_HOUSE_ERRORS },
+    [ACTION_TRANSFER] = { "You have successfully initiated the transfer of your house.",
+        "Setting up a house transfer failed.", OWN_HOUSE_ERRORS },
+    [ACTION_CANCEL_MOVEOUT] = { "You have successfully cancelled your move out. You will keep the house.",
+        "Cancelling your move out failed.", OWN_HOUSE_ERRORS },
+    [ACTION_CANCEL_TRANSFER] = { "You have successfully cancelled the transfer. You will keep the house.",
+        "Cancelling the transfer failed.", OWN_HOUSE_ERRORS },
+    [ACTION_ACCEPT_TRANSFER] = { "You have successfully accepted the transfer.", "Accepting the transfer failed.",
+        INCOMING_TRANSFER_ERRORS },
+    [ACTION_REJECT_TRANSFER] = { "You rejected the house transfer successfully. The old owner will keep the house.",
+        "Rejecting the transfer failed.", INCOMING_TRANSFER_ERRORS }
 }
+local OUTBID = "You have successfully placed a bid but you are not holding the highest bid. Another character's bid limit was higher than your maximum."
+
+-- outbid: the bid was accepted, but the limit of another character is higher
+function Cyclopedia.houseActionResult(action, code, outbid)
+    local result = RESULTS[action]
+    if result then
+        local text
+        if code ~= 0 then
+            text = tr(result[2]) .. "\n" .. reasonOf(result[3], code)
+        else
+            text = tr(outbid and OUTBID or result[1])
+        end
+        displayInfoBox(tr("Summary"), text)
+    end
+    Cyclopedia.houseRefresh()
+end
 
 local function readAuctionMessage(protocol, msg)
     msg:getU32() -- house id
     local action = msg:getU8()
-    local result = msg:getU8()
-    -- a successful bid comes as 0 followed by 0 (highest bid) or 1 (outbid by a higher limit);
-    -- a refused one is just the error code, which is never 0
-    if action == ACTION_BID and result == 0 then
-        if msg:getU8() == 1 then
-            displayInfoBox(tr("Summary"), "Your bid was placed, but another bidder has a higher limit.")
-            Cyclopedia.houseRefresh()
-            return
-        end
-    end
-
-    local text
-    if result == 0 then
-        text = actionMessages[action] or "Done."
-    elseif action == ACTION_BID then
-        text = "Bid failed.\n" .. bidBlocker(result)
-    elseif action == ACTION_TRANSFER and result == 4 then
-        text = "Setting up the transfer failed.\nA character with this name does not exist."
-    else
-        text = string.format("The action failed (code %d).", result)
-    end
-    displayInfoBox(tr("Summary"), tr(text))
-    Cyclopedia.houseRefresh()
+    local code = msg:getU8()
+    -- only a successful bid has one more byte
+    local outbid = action == ACTION_BID and code == 0 and msg:getU8() ~= 0
+    Cyclopedia.houseActionResult(action, code, outbid)
 end
 
 local function registerPackets()
@@ -213,11 +266,6 @@ end
 
 local function previewMap()
     return UI.LateralBase.Preview.map
-end
-
-local function updateLayerMark()
-    UI.LateralBase.LayerMark:setMarginTop(((preview.floor + 1) * 4) - 3)
-    UI.LateralBase.LayerIndicator:setImageClip({ x = preview.floor * 14, y = 0, width = 14, height = 67 })
 end
 
 -- sizes follow the zoom: an item widget shows a square of max(32, exact size) pixels, anchored by
@@ -300,7 +348,7 @@ local function showFloor()
         g_satelliteMap.loadFloors(assets, preview.floor, 7)
     end
     map:setSatelliteMode(preview.floor <= 7 and g_satelliteMap.hasChunksForView(preview.floor))
-    updateLayerMark()
+    UI.LateralBase.layersSlider:setLayer(preview.floor)
     if preview.plan then
         drawPlan(preview.plan)
     end
@@ -311,14 +359,11 @@ local function showPreview(house)
     clearPreview()
     preview.plan = nil
     UI.LateralBase.Preview.noHouse:setVisible(house == nil)
-    for direction in pairs(ROSE_STEPS) do
-        UI.LateralBase["rose_" .. direction]:setEnabled(house ~= nil)
-    end
-    for _, id in ipairs({ "ZoomOut", "ZoomIn", "MapButton", "LayerUp", "LayerDown" }) do
+    UI.LateralBase.minimapRose:setEnabled(house ~= nil)
+    for _, id in ipairs({ "ZoomOut", "ZoomIn", "MapButton" }) do
         UI.LateralBase[id]:setEnabled(house ~= nil)
-        UI.LateralBase[id]:setOpacity(house and 1 or 0.4)
     end
-    UI.LateralBase.LayerIndicator:setOpacity(house and 1 or 0.4)
+    UI.LateralBase.layersSlider:setNoLayers(house == nil)
     if not house or not house.pos then
         return
     end
@@ -327,6 +372,13 @@ local function showPreview(house)
     local center = { x = house.pos.x, y = house.pos.y, z = house.pos.z }
     preview.floor = house.pos.z
     previewMap():setCameraPosition(center)
+    -- ASSUMED(15.40): the official minimumHouseLayer and maximumHouseLayer are the floors of the plan
+    local plan = preview.plan
+    if plan and plan.pos and plan.size then
+        UI.LateralBase.layersSlider:setLayerRange(plan.pos.z, plan.pos.z + plan.size.z - 1)
+    else
+        UI.LateralBase.layersSlider:setLayerRange(0, 15)
+    end
     showFloor()
 end
 
@@ -339,31 +391,20 @@ function Cyclopedia.houseZoom(direction)
     end
 end
 
-local ROSE_DISTANCE = 2 -- tiles moved by each click on the rose
-
-local function moveView(direction)
-    local step = ROSE_STEPS[direction]
-    local camera = previewMap():getCameraPosition()
-    previewMap():setCameraPosition({
-        x = camera.x + step[1] * ROSE_DISTANCE,
-        y = camera.y + step[2] * ROSE_DISTANCE,
-        z = camera.z
-    })
-end
-
-local function setupRose()
-    local base = UI.LateralBase
-    for direction in pairs(ROSE_STEPS) do
-        local button = base["rose_" .. direction]
-        button.onClick = function()
-            moveView(direction)
-        end
-        -- the arrow lights up while held
-        button.onMousePress = function(self, mousePos, mouseButton)
-            base.Rose:setImageSource(ICONS .. "automap-rose-" .. direction)
-        end
-        button.onMouseRelease = function()
-            base.Rose:setImageSource(ICONS .. "automap-rose-idle")
+-- floor selector and compass rose; the centre of the rose brings the view back to the house
+local function setupNavigation()
+    UI.LateralBase.layersSlider.onLayerChange = function(_, layer)
+        preview.floor = layer
+        showFloor()
+    end
+    UI.LateralBase.minimapRose.onRoseClick = function(_, offsetX, offsetY)
+        local house = selectedId and data.houses[selectedId]
+        if offsetX ~= 0 or offsetY ~= 0 then
+            previewMap():scrollPixels(offsetX, offsetY, Cyclopedia.ROSE_PIXELS)
+        elseif house and house.pos then
+            preview.floor = house.pos.z
+            previewMap():setCameraPosition({ x = house.pos.x, y = house.pos.y, z = house.pos.z })
+            showFloor()
         end
     end
 end
@@ -391,11 +432,6 @@ local function setupPreviewMap()
     end
 end
 
-function Cyclopedia.houseFloor(direction)
-    preview.floor = math.max(0, math.min(15, preview.floor + direction))
-    showFloor()
-end
-
 function Cyclopedia.houseShowOnMap()
     local house = selectedId and data.houses[selectedId]
     if not house or not house.pos then
@@ -413,19 +449,23 @@ local function addIcons(parent, entry)
         icon:setImageSource(ICONS .. name)
         icon:setTooltip(tooltip)
     end
+    if entry.isOwner then
+        add("icon-house-owned", tr("You rent this house"))
+    end
+    if entry.state == STATE_TRANSFER and entry.isOwner then
+        add("icon-house-transfer", tr("You are about to transfer this house to another character"))
+    end
+    if entry.state == STATE_TRANSFER and entry.isNewOwner then
+        add("icon-house-pending", tr("Another character wants to transfer this house to you"))
+    end
     if entry.static.shop then
         add("icon-house-shop", tr("This house is a shop"))
     end
-    if entry.isOwner then
-        add("icon-house-owned", tr("This is your house"))
-    end
-    if entry.state == STATE_TRANSFER then
-        add(entry.isNewOwner and "icon-house-pending" or "icon-house-transfer", tr("A transfer is pending"))
-    elseif entry.state == STATE_MOVEOUT then
-        add("icon-house-moveout", tr("A move out is pending"))
+    if entry.rentable == false then
+        add("icon-house-renovation", tr("Scheduled for renovation"))
     end
     if entry.static.description ~= "" then
-        parent:setTooltip(entry.static.description)
+        g_ui.createWidget("TibiaGuiHelpOrange", parent):setTooltip(entry.static.description)
     end
 end
 
@@ -438,64 +478,96 @@ local function statusPiece(parent, text, color)
 end
 
 local function fillStatus(parent, entry)
-    if entry.state == STATE_AVAILABLE then
-        statusPiece(parent, "auctioned", "#00f000")
+    if entry.rentable == false then
+        statusPiece(parent, tr("scheduled for renovation"))
+    elseif entry.state == STATE_AVAILABLE then
+        statusPiece(parent, tr("auctioned"), "#00f000")
         if entry.bidder == "" then
-            statusPiece(parent, " (no bid yet)")
+            statusPiece(parent, " " .. tr("(no bid yet)"))
         else
-            statusPiece(parent, " (Bid: " .. formatThousands(entry.highestBid) .. " ")
+            statusPiece(parent, " " .. tr("(Bid:") .. " " .. formatThousands(entry.highestBid) .. " ")
             local coin = g_ui.createWidget("UIWidget", parent)
             coin:setSize({ width = 9, height = 9 })
             coin:setImageSource("/images/icons/icon-goldcoin")
             coin:setMarginTop(3)
-            statusPiece(parent, " Ends in: " .. formatRemaining(entry.bidEnd) .. ")")
+            statusPiece(parent, " " .. tr("Ends in: %s)", formatRemaining(entry.bidEnd)))
         end
+    elseif entry.state == STATE_UNOCCUPIED then
+        statusPiece(parent, tr("empty"))
     else
-        statusPiece(parent, "rented by " .. entry.owner)
+        statusPiece(parent, tr("rented by") .. " " .. entry.owner)
     end
 end
 
+local ICON_GOLD = "/images/icons/icon-goldcoin"
+
 local function addRow(parent, title, value, color)
     local row = g_ui.createWidget("HouseRow", parent)
-    row.Title:setText(title)
-    row.Value:setText(value)
+    row:setKey(title)
+    row:setValue(value)
     if color then
-        row.Value:setColor(color)
+        row.valueLabel:setColor(color)
     end
     return row
 end
 
-local function addGoldRow(parent, title, amount)
-    local row = g_ui.createWidget("HouseGoldRow", parent)
-    row.Title:setText(title)
-    row.Value:setText("")
-    row.Amount:setText(comma_value(amount))
+-- the number as the official client writes it: whole, or with "k" and "kk" when it does not fit
+local function goldTexts(amount)
+    local texts = { comma_value(amount) }
+    if amount >= 10000 then
+        texts[2] = comma_value(math.floor(amount / 1000)) .. " k"
+        texts[3] = comma_value(math.floor(amount / 1000000)) .. " kk"
+    end
+    return texts
 end
 
-local function addText(parent, text, height)
-    local label = g_ui.createWidget("UILabel", parent)
-    label:setFont("Verdana Bold-11px")
-    label:setColor("#c0c0c0")
-    label:setTextWrap(true)
-    label:setHeight(height)
-    label:setMarginLeft(7)
-    label:setMarginRight(7)
-    label:setTextAlign(AlignTopLeft)
+-- bids: the number ends at the right, before the coin; width is the fixed one of the action screens (houseBidWidth)
+local function addBidRow(parent, title, amount, width)
+    local row = addRow(parent, title, goldTexts(amount))
+    row:setValueAlignment("right")
+    row:setValueTextWidth(width or -1)
+    row:setValueIcon(ICON_GOLD)
+    return row
+end
+
+-- prices: the coin comes right after the number
+local function addPriceRow(parent, title, amount)
+    local row = addRow(parent, title, goldTexts(amount))
+    row:setValueFillWidth(false)
+    row:setValueIcon(ICON_GOLD)
+    return row
+end
+
+local function addSection(parent, text, marginTop)
+    local label = g_ui.createWidget("HouseSection", parent)
     label:setText(text)
+    label:setMarginTop(marginTop or 0)
     return label
 end
 
-local function addButton(text, width, onClick, enabled, tooltip)
-    local button = g_ui.createWidget("QtButton", UI.LateralBase.Buttons)
-    button:setSize({ width = width, height = 20 })
-    button:setPadding(0)
-    button:setText(text)
-    button:setEnabled(enabled ~= false)
-    if tooltip then
-        button:setTooltip(tooltip)
-    end
-    button.onClick = onClick
-    return button
+local function addText(parent, text, marginTop)
+    local label = g_ui.createWidget("TibiaText", parent)
+    label:setTextWrap(true)
+    label:setTextAlign(AlignTopLeft)
+    label:setText(text)
+    label:setTextVerticalAutoResize(true)
+    label:setMarginTop(marginTop or 0)
+    return label
+end
+
+-- TibiaHouseActionButton: the reason why the action is not possible is the tooltip of the disabled button
+local function setDisabledReason(area, reason)
+    area.button:setEnabled(reason == nil)
+    area:setTooltip(reason or "")
+end
+
+local function addButton(text, width, onClick, reason)
+    local area = g_ui.createWidget("HouseActionButton", UI.LateralBase.Buttons)
+    area:setWidth(width)
+    area.button:setText(text)
+    area.button.onClick = onClick
+    setDisabledReason(area, reason)
+    return area.button
 end
 
 local function confirm(title, message, action)
@@ -517,16 +589,18 @@ local function confirm(title, message, action)
     }, yes, close)
 end
 
-local openBid, openMoveOut, openTransfer
+local openBid, openMoveOut, openTransfer, openCancelMoveOut, openCancelTransfer, openAcceptTransfer, openRejectTransfer
+local BUTTON_BROAD, BUTTON_WIDE = 64, 86
+
+local function addRentRows(details, entry)
+    addRow(details, tr("Tenant:"), entry.owner)
+    addRow(details, tr("Paid until:"), dateTexts(entry.paidUntil))
+end
 
 local function showDetails(entry)
     local base = UI.LateralBase
     base.Details:destroyChildren()
     base.Buttons:destroyChildren()
-    if base.bidCover then
-        base.bidCover:destroy()
-        base.bidCover = nil
-    end
     base.DetailIcons:destroyChildren()
     base.DetailTitle:setVisible(entry ~= nil)
     if not entry then
@@ -536,70 +610,54 @@ local function showDetails(entry)
 
     addIcons(base.DetailIcons, entry)
     local details = base.Details
-    local name = entry.static.name
 
     if entry.state == STATE_AVAILABLE then
         base.DetailTitle:setText(tr("Auction"))
         if entry.bidder == "" then
-            addText(details, tr("There is no bid so far.\nBe the first to bid on this house."), 28)
+            addText(details, tr("There is no bid so far.\nBe the first to bid on this house."))
         else
-            addRow(details, "Highest Bidder:", entry.bidder)
-            addRow(details, "End Time:", formatDate(entry.bidEnd))
-            addGoldRow(details, "Highest Bid:", entry.highestBid)
+            addRow(details, tr("Highest Bidder:"), entry.bidder)
+            addRow(details, tr("End Time:"), dateTexts(entry.bidEnd))
+            addBidRow(details, tr("Highest Bid:"), entry.highestBid)
             if entry.isBidder then
-                addGoldRow(details, "Your Limit:", entry.bidLimit)
+                addBidRow(details, tr("Your Limit:"), entry.bidLimit)
             end
         end
-        addButton("Bid", 64, function() openBid(entry) end, entry.bidError == 0)
-        if entry.bidError ~= 0 then
-            local cover = g_ui.createWidget("UIWidget", base)
-            cover:addAnchor(AnchorBottom, "parent", AnchorBottom)
-            cover:addAnchor(AnchorRight, "parent", AnchorRight)
-            cover:setMarginBottom(7)
-            cover:setMarginRight(7)
-            cover:setSize({ width = 64, height = 20 })
-            cover:setTooltip(bidBlocker(entry.bidError))
-            base.bidCover = cover
-        end
+        addButton(tr("Bid"), BUTTON_BROAD, function() openBid(entry) end,
+            reasonOf(BID_ERRORS, entry.bidError))
+    elseif entry.state == STATE_UNOCCUPIED then
+        base.DetailTitle:setText(tr("Unrentable"))
+        addText(details, tr("The house is currently not rentable. It will either be regularly put up to auction at the next server save or it will be manually assigned to a renter by the CipSoft Team."))
     else
         base.DetailTitle:setText(tr("Rental Details"))
-        addRow(details, "Tenant:", entry.owner)
-        addRow(details, "Paid until:", formatDate(entry.paidUntil))
+        addRentRows(details, entry)
         if entry.state == STATE_TRANSFER then
-            addRow(details, "New Owner:", entry.newOwner)
-            addRow(details, "Transfer Date:", formatDate(entry.transferDate))
-            addGoldRow(details, "Price:", entry.transferPrice)
+            addSection(details, tr("Pending Transfer"), 3)
+            addRow(details, tr("New Owner:"), entry.newOwner)
+            addRow(details, tr("Date:"), dateTexts(entry.transferDate))
+            addPriceRow(details, tr("Price:"), entry.transferPrice)
+            if entry.isOwner then
+                addButton(tr("Cancel Transfer"), BUTTON_WIDE, function() openCancelTransfer(entry) end,
+                    reasonOf(OWN_HOUSE_ERRORS, entry.cancelTransferError))
+            end
             if entry.isNewOwner then
-                addButton("Reject Transfer", 92, function()
-                    confirm(tr("Confirm House Action"),
-                        string.format("Do you really want to reject the transfer for the house '%s' offered by %s?", name,
-                            entry.owner), function() request(ACTION_REJECT_TRANSFER, entry.id) end)
-                end)
-                addButton("Accept Transfer", 92, function()
-                    confirm(tr("Confirm House Action"), string.format(
-                        "Do you want to accept the house transfer offered by %s for the property '%s'?\nThe transfer price was set to %s.",
-                        entry.owner, name, comma_value(entry.transferPrice)),
-                        function() request(ACTION_ACCEPT_TRANSFER, entry.id) end)
-                end, entry.acceptError == 0)
-            elseif entry.isOwner then
-                addButton("Cancel Transfer", 92, function()
-                    confirm(tr("Confirm House Action"),
-                        string.format("Do you really want to keep your house '%s'?", name),
-                        function() request(ACTION_CANCEL_TRANSFER, entry.id) end)
-                end)
+                addButton(tr("Accept Transfer"), BUTTON_WIDE, function() openAcceptTransfer(entry) end,
+                    reasonOf(INCOMING_TRANSFER_ERRORS, entry.acceptError))
+                addButton(tr("Reject Transfer"), BUTTON_WIDE, function() openRejectTransfer(entry) end,
+                    reasonOf(INCOMING_TRANSFER_ERRORS, entry.rejectError))
             end
         elseif entry.state == STATE_MOVEOUT then
-            addRow(details, "Move Date:", formatDate(entry.moveDate))
+            addSection(details, tr("Move out Pending"), 3)
+            addRow(details, tr("Date:"), dateTexts(entry.moveDate))
             if entry.isOwner then
-                addButton("Cancel Move Out", 96, function()
-                    confirm(tr("Confirm House Action"),
-                        string.format("Do you really want to stay in your house '%s'?", name),
-                        function() request(ACTION_CANCEL_MOVEOUT, entry.id) end)
-                end)
+                addButton(tr("Keep House"), BUTTON_WIDE, function() openCancelMoveOut(entry) end,
+                    reasonOf(OWN_HOUSE_ERRORS, entry.cancelMoveOutError))
             end
         elseif entry.isOwner then
-            addButton("Move Out", 64, function() openMoveOut(entry) end)
-            addButton("Transfer", 64, function() openTransfer(entry) end)
+            addButton(tr("Move Out"), BUTTON_BROAD, function() openMoveOut(entry) end,
+                reasonOf(OWN_HOUSE_ERRORS, entry.moveOutError))
+            addButton(tr("Transfer"), BUTTON_BROAD, function() openTransfer(entry) end,
+                reasonOf(OWN_HOUSE_ERRORS, entry.transferError))
         end
     end
     showPreview(entry.static)
@@ -676,7 +734,7 @@ local function renderList()
             selected = entry
         end
     end
-    UI.ListBase.Empty:setText(#visible == 0 and "No result." or "")
+    UI.ListBase.Empty:setText(#visible == 0 and tr("No result.") or "")
     UI.ListBase.AuctionListScrollbar:setVisible(#visible > 0)
     selectEntry(selected)
 end
@@ -700,126 +758,339 @@ function Cyclopedia.houseCloseAction()
     UI.ListBase:setVisible(true)
 end
 
-local function openAction(title, entry, confirmText, onConfirm)
+-- confirmWidth: buttonWidthBroad in the forms, buttonWidthWide in the others
+local function openAction(title, entry, confirmText, confirmWidth, onConfirm)
     local action = UI.ActionBase
     action:setText(title)
+    action.validate = nil
     action.Rows:destroyChildren()
-    action.Confirm:setText(confirmText)
-    action.Cancel:setText("Cancel")
-    action.Confirm:setEnabled(true)
-    action.Confirm.onClick = onConfirm
+    action.Confirm:setWidth(confirmWidth)
+    action.Confirm.button:setText(confirmText)
+    action.Confirm.button.onClick = onConfirm
+    setDisabledReason(action.Confirm, nil)
     UI.ListBase:setVisible(false)
     action:setVisible(true)
 
-    addRow(action.Rows, "Name:", entry.static.name)
-    addRow(action.Rows, "Size:", entry.static.sqm .. " sqm")
-    addRow(action.Rows, "Max. Beds:", tostring(entry.static.beds))
-    addGoldRow(action.Rows, "Rent:", entry.static.rent)
+    local rows = action.Rows
+    addSection(rows, tr("House Information"))
+    addRow(rows, tr("Name:"), entry.static.name)
+    addRow(rows, tr("Size:"), entry.static.sqm .. " sqm")
+    addRow(rows, tr("Max. Beds:"), tostring(entry.static.beds))
+    local rent = addRow(rows, tr("Rent:"), formatThousands(entry.static.rent))
+    rent:setValueFillWidth(false)
+    rent:setValueTooltip(comma_value(entry.static.rent))
+    rent:setValueIcon(ICON_GOLD, 2)
     return action
 end
 
-local function addInput(action, title, text, numeric)
+local BID_WIDTH, FIELD_LEFT, RELATED = 100, 105, 5
+
+-- a key with a field after it, 100 px of key and 5 of space as in the rows. The mark after the field (row.help, TibiaGuiHelp)
+-- says what is wrong with it; info is the text of the grey mark at the end of the line
+local function addFieldRow(action, title, style, info)
     local row = addRow(action.Rows, title, "")
-    row:setHeight(18)
     row:setPhantom(false)
-    local edit = g_ui.createWidget("TextEdit", row)
-    edit:addAnchor(AnchorTop, "parent", AnchorTop)
-    edit:addAnchor(AnchorLeft, "parent", AnchorLeft)
-    edit:setMarginLeft(112)
-    edit:setSize({ width = 160, height = 18 })
-    edit:setText(text)
-    if numeric then
-        edit.onTextChange = function(self, value, old)
-            if value ~= "" and not value:match("^%d+$") then
-                self:setText(old)
-            end
+    local field = g_ui.createWidget(style, row)
+    field:addAnchor(AnchorTop, "parent", AnchorTop)
+    field:addAnchor(AnchorLeft, "parent", AnchorLeft)
+    field:setMarginLeft(FIELD_LEFT)
+    row:setHeight(field:getHeight() + 2)
+    row.keyLabel:setMarginTop(math.floor((field:getHeight() - row.keyLabel:getHeight()) / 2))
+
+    local function addMark(side, margin)
+        local mark = g_ui.createWidget("TibiaGuiHelp", row)
+        mark:addAnchor(AnchorTop, "parent", AnchorTop)
+        mark:addAnchor(side, "parent", side)
+        mark:setMarginTop(math.floor((field:getHeight() - mark:getHeight()) / 2))
+        if side == AnchorLeft then
+            mark:setMarginLeft(margin)
         end
+        return mark
     end
-    return edit
+    row.help = addMark(AnchorLeft, FIELD_LEFT + field:getWidth() + RELATED)
+    row.help:setVisible(false)
+    if info then
+        row.info = addMark(AnchorRight)
+        row.info:setTooltip(info)
+    end
+    return field, row
 end
 
--- the date can be 1 to 30 days ahead; the server executes it at the server save
-local function addDateChoice(action, title)
-    local row = addRow(action.Rows, title, "")
-    row:setHeight(20)
-    row:setPhantom(false)
-    local combo = g_ui.createWidget("HouseCombo", row)
-    combo:addAnchor(AnchorTop, "parent", AnchorTop)
-    combo:addAnchor(AnchorLeft, "parent", AnchorLeft)
-    combo:setMarginLeft(112)
-    combo:setWidth(160)
-    combo.menuScroll = true
-    combo.menuHeight = 200
-    combo.menuScrollStep = 17
-    for day = 1, 30 do
-        local timestamp = os.time() + day * 86400
-        combo:addOption(os.date("%Y-%m-%d", timestamp), timestamp)
+-- color: "red" blocks the action, "orange" only warns; nil hides the mark
+local function setHelp(row, color, text)
+    row.help:setVisible(color ~= nil)
+    if color then
+        row.help:setImageSource("/images/icons/show-gui-help-" .. color)
+        row.help:setTooltip(text)
     end
-    return combo
+end
+
+-- number of gold coins, up to 11 digits (RegularExpressionValidator of the QML), with the coin after the field
+local function addGoldInput(action, title, style, value, info)
+    local edit, row = addFieldRow(action, title, style, info)
+    local coin = g_ui.createWidget("UIWidget", row)
+    coin:setPhantom(true)
+    coin:setSize({ width = 9, height = 9 })
+    coin:setImageSource(ICON_GOLD)
+    coin:addAnchor(AnchorTop, "parent", AnchorTop)
+    coin:addAnchor(AnchorLeft, "parent", AnchorLeft)
+    coin:setMarginTop(math.floor((edit:getHeight() - 9) / 2))
+    coin:setMarginLeft(FIELD_LEFT + BID_WIDTH + RELATED)
+    row.help:setMarginLeft(FIELD_LEFT + BID_WIDTH + RELATED + 9 + RELATED)
+    edit.onTextChange = function(self, text, old)
+        if text ~= "" and (not text:match("^%d+$") or #text > 11) then
+            self:setText(old)
+            return
+        end
+        self:setTextAlign(text ~= "" and AlignRightCenter or AlignLeftCenter)
+        if action.validate then
+            action.validate()
+        end
+    end
+    edit:setText(tostring(value))
+    edit:setTextAlign(AlignRightCenter)
+    return edit, row
+end
+
+local function addDatePicker(action, title, info)
+    local picker, row = addFieldRow(action, title, "TibiaDatePicker", info)
+    picker.onDateChange = function()
+        if action.validate then
+            action.validate()
+        end
+    end
+    return picker, row
+end
+
+-- the day must come after the last server save and be at most 30 days away from it.
+-- ASSUMED(15.40): in30DaysServerSave is the last server save plus 30 days
+local function checkDate(picker, row)
+    local date, save = picker:getTimestamp(), ServerTime.lastSave()
+    if date <= save then
+        setHelp(row, "red", tr("Select a date in the future!"))
+        return false
+    elseif date > save + 30 * 86400 then
+        setHelp(row, "red", tr("Please select a date within the next 30 days."))
+        return false
+    end
+    setHelp(row, nil)
+    return true
+end
+
+local function checkFilled(edit, row)
+    local filled = edit:getText() ~= ""
+    setHelp(row, not filled and "red" or nil, tr("Field must be completed."))
+    return filled
+end
+
+-- check: whether the form can be sent; asked again at every change of a field
+local function setValidation(action, check)
+    action.validate = function()
+        setDisabledReason(action.Confirm, not check() and tr("You need to fill in the form correctly") or nil)
+    end
+    action.validate()
+end
+
+-- the moment the server gets: the server save of the chosen day
+local function saveOfDate(picker)
+    return ServerTime.saveOf(picker:getDate())
+end
+
+local SECTION_TOP, TEXT_TOP = 3, 8
+
+-- official start value: the own limit when it still wins, one more than the highest bid, or 0 without bids
+local function startBid(entry)
+    local highest = entry.bidder ~= "" and entry.highestBid or 0
+    local own = entry.isBidder and entry.bidLimit or 0
+    if own > highest then
+        return own
+    end
+    return entry.bidder ~= "" and highest + 1 or 0
+end
+
+local MAX_BID = 10000000000 -- houseMaxBid
+
+local function bankBalance()
+    local player = g_game.getLocalPlayer()
+    return player and player:getResourceBalance(ResourceTypes.BANK_BALANCE) or 0
+end
+
+-- the guild balance also counts for a guildhall, but the server does not send it: no warning there
+local function checkBid(entry, edit, row)
+    local value = tonumber(edit:getText())
+    local highest = entry.bidder ~= "" and entry.highestBid or 0
+    local own = entry.isBidder and entry.bidLimit or 0
+    local color, text
+    if not value then
+        color, text = "red", tr("Field must be completed.")
+    elseif not entry.static.guildhall and value > bankBalance() + own then
+        color, text = "red", tr("Your account balance is too low to pay the bid and the rent for the first month.")
+    elseif value > MAX_BID then
+        color, text = "red", tr("Possible maximum bid: %s gold", comma_value(MAX_BID))
+    elseif value > 0 and value <= highest then
+        color, text = "orange", tr("Your bid limit must be higher than the current highest bid.")
+    end
+    setHelp(row, color, text)
+    edit:setOn(color == "red")
+    edit:setChecked(color == "orange")
+    return color ~= "red"
 end
 
 openBid = function(entry)
-    local limit
-    local action = openAction(tr("Place Your Bid"), entry, "Bid", function()
+    local limit, limitRow
+    local action = openAction(tr("Place Your Bid"), entry, tr("Bid"), BUTTON_BROAD, function()
         local value = tonumber(limit:getText())
         if not value then
             return
         end
-        confirm(tr("Confirm House Action"), string.format(
-            "Do you really want to bid on the house '%s'?\nYour bid limit is %s.\nBids cannot be withdrawn.",
-            entry.static.name, comma_value(value)), function()
+        confirm(tr("Confirm House Action"), tr("Do you really want to bid on the house '%s'?\nYou have set your bid limit to %s gold.\nWhen the auction ends, the winning bid plus the rent of %s gold for the first month will be debited from your bank account.",
+            entry.static.name, comma_value(value), comma_value(entry.static.rent)), function()
             request(ACTION_BID, entry.id, 0, value)
             Cyclopedia.houseCloseAction()
         end)
     end)
-    if entry.bidder ~= "" then
-        addRow(action.Rows, "Highest Bidder:", entry.bidder)
-        addRow(action.Rows, "End Time:", formatDate(entry.bidEnd))
-        addGoldRow(action.Rows, "Highest Bid:", entry.highestBid)
+    local rows = action.Rows
+    addSection(rows, tr("Auction Information"), SECTION_TOP)
+    if entry.bidder == "" then
+        addText(rows, tr("There is no bid so far."))
+    else
+        addRow(rows, tr("Highest Bidder:"), entry.bidder)
+        addRow(rows, tr("End Time:"), dateTexts(entry.bidEnd))
+        addBidRow(rows, tr("Highest Bid:"), entry.highestBid, BID_WIDTH)
+        if entry.isBidder then
+            addBidRow(rows, tr("Your Limit:"), entry.bidLimit, BID_WIDTH)
+        end
     end
-    limit = addInput(action, "Your Limit:", tostring(entry.bidLimit or 0), true)
-    addText(action.Rows,
-        "When the auction ends, the winning bid plus the rent for the first month will be debited from your bank account.",
-        45)
+    limit, limitRow = addGoldInput(action, tr("Set bid limit:"), "HouseBidField", startBid(entry),
+        tr("Bids increase in steps of 1 gold. If you set a higher bid limit than the current highest bidder, you will automatically outbid the current bid by 1 gold. If you set a lower bid limit, the current highest bidder will still hold the highest bid.\nIf there is no other character who is bidding for the house, your bid will be set to 0 gold."))
+    setValidation(action, function() return checkBid(entry, limit, limitRow) end)
+    limit:focus()
+    addText(rows, tr("When the auction ends%s, the winning bid plus the rent for the first month (%s gold) will be debited to your bank account.",
+        entry.bidder ~= "" and tr(" at %s", ServerTime.format(entry.bidEnd)) or "", formatThousands(entry.static.rent)), TEXT_TOP)
 end
 
 openMoveOut = function(entry)
-    local date
-    local action = openAction(tr("Select Move Date"), entry, "Move Out", function()
-        local timestamp = date:getCurrentOption().data
-        confirm(tr("Confirm House Action"),
-            string.format("Do you really want to move out of the house '%s' on %s?", entry.static.name,
-                os.date("%Y-%m-%d", timestamp)), function()
+    local date, dateRow
+    local action = openAction(tr("Select Move Date"), entry, tr("Move Out"), BUTTON_BROAD, function()
+        local timestamp = saveOfDate(date)
+        confirm(tr("Confirm House Action"), tr("Do you really want to move out of the house '%s'?\nClick on \"Yes\" to move out on %s.",
+            entry.static.name, ServerTime.format(timestamp)), function()
                 request(ACTION_MOVEOUT, entry.id, timestamp)
                 Cyclopedia.houseCloseAction()
             end)
     end)
-    addRow(action.Rows, "Paid until:", formatDate(entry.paidUntil))
-    date = addDateChoice(action, "Move Date:")
-    addText(action.Rows, "All items you have left in the house will be sent to your inbox.", 30)
+    addSection(action.Rows, tr("Move Information"), SECTION_TOP)
+    addRow(action.Rows, tr("Paid until:"), dateTexts(entry.paidUntil))
+    date, dateRow = addDatePicker(action, tr("Move Date:"),
+        tr("You will move out at the daily server save of the selected day."))
+    setValidation(action, function() return checkDate(date, dateRow) end)
+    addText(action.Rows, tr("All items you have left in the house will be automatically sent to your inbox."), TEXT_TOP)
+end
+
+openCancelMoveOut = function(entry)
+    local action = openAction(tr("Keep House"), entry, tr("Keep House"), BUTTON_WIDE, function()
+        confirm(tr("Confirm House Action"), tr("Do you really want to keep your house '%s'?\nYou will no longer move out on %s.",
+            entry.static.name, ServerTime.format(entry.moveDate)), function()
+                request(ACTION_CANCEL_MOVEOUT, entry.id)
+                Cyclopedia.houseCloseAction()
+            end)
+    end)
+    addSection(action.Rows, tr("Move Information"), SECTION_TOP)
+    addRow(action.Rows, tr("Paid until:"), dateTexts(entry.paidUntil))
+    addRow(action.Rows, tr("Move Date:"), dateTexts(entry.moveDate))
+    addText(action.Rows, tr("If you want to keep this house, click on \"%s\".", tr("Keep House")), TEXT_TOP)
 end
 
 openTransfer = function(entry)
-    local date, owner, price
-    local action = openAction(tr("Configure House Transfer"), entry, "Transfer", function()
-        local name, value, timestamp = owner:getText(), tonumber(price:getText()), date:getCurrentOption().data
+    local date, dateRow, owner, ownerRow, price, priceRow, read, readRow
+    local action = openAction(tr("Configure House Transfer"), entry, tr("Transfer"), BUTTON_BROAD, function()
+        local name, value, timestamp = owner:getText(), tonumber(price:getText()), saveOfDate(date)
         if name == "" or not value then
             return
         end
-        confirm(tr("Confirm House Action"), string.format(
-            "Do you really want to transfer your house '%s' to %s on %s for %s gold?\nThe transfer only takes place if %s accepts it.",
-            entry.static.name, name, os.date("%Y-%m-%d", timestamp), comma_value(value), name), function()
+        confirm(tr("Confirm House Action"), tr("Do you really want to transfer your house '%s' to %s?\nThe transfer is scheduled for %s.\nYou have set the transfer price to %s gold.\n\nThe transfer will only take place if %s accepts it!\n\nPlease take all your personal belongings out of the house before the daily server save on the day you move out. Everything that remains in the house becomes the property of the new owner after the transfer.\nThe only exception are items which have been purchased in the Store. They will be wrapped back up and sent to your inbox.",
+            entry.static.name, name, ServerTime.format(timestamp), comma_value(value), name), function()
             request(ACTION_TRANSFER, entry.id, timestamp, value, name)
             Cyclopedia.houseCloseAction()
         end)
     end)
-    addRow(action.Rows, "Paid until:", formatDate(entry.paidUntil))
-    date = addDateChoice(action, "Transfer Date:")
-    owner = addInput(action, "New Owner:", "")
-    price = addInput(action, "Transfer Price:", "0", true)
-    addText(action.Rows,
-        "Take your belongings out of the house before you move out. Items left in the house become the property of the new owner, except Store items, which are sent to your inbox.",
-        60)
+    addSection(action.Rows, tr("Transfer Information"), SECTION_TOP)
+    addRow(action.Rows, tr("Paid until:"), dateTexts(entry.paidUntil))
+    date, dateRow = addDatePicker(action, tr("Transfer Date:"),
+        tr("The transfer takes place at the daily server save of the selected day."))
+    owner, ownerRow = addFieldRow(action, tr("New Owner:"), "HouseOwnerField",
+        tr("Note that the new owner has to accept the transfer."))
+    owner:setWidth(date:getWidth())
+    ownerRow.help:setMarginLeft(FIELD_LEFT + date:getWidth() + RELATED)
+    owner:setMaxLength(29)
+    owner.onTextChange = function() action.validate() end
+    price, priceRow = addGoldInput(action, tr("Transfer Price:"), "HousePriceField", 0)
+    if entry.static.guildhall then
+        local line = g_ui.createWidget("HouseGuildhallInfo", action.Rows)
+        line.help:setTooltip(tr("You are transferring a guildhall. Do not disband the guild until the other guild leader has received the guildhall. Otherwise the transfer will fail and the guildhall is put up for auction."))
+        readRow = g_ui.createWidget("HouseGuildhallRead", action.Rows)
+        read = readRow.check
+        read.onCheckChange = function() action.validate() end
+    end
+    setValidation(action, function()
+        -- every field shows its own mark, so all of them are checked
+        local dateOk, ownerOk, priceOk = checkDate(date, dateRow), checkFilled(owner, ownerRow), checkFilled(price, priceRow)
+        local readOk = not read or read:isChecked()
+        if readRow then
+            setHelp(readRow, not readOk and "red" or nil, tr("Field must be completed."))
+        end
+        return dateOk and ownerOk and priceOk and readOk
+    end)
+    for field, other in pairs({ [owner] = price, [price] = owner }) do
+        g_keyboard.bindKeyPress("Tab", function() other:focus() end, field)
+    end
+    owner:focus()
+    addText(action.Rows, tr("Please remember to take your personal belongings out of the house before you move out. Items remaining in the house become the property of the new owner after the transfer.\nThe only exception are items which have been purchased in the Store. They will be sent to your inbox."), TEXT_TOP)
+end
+
+-- the three screens about a transfer that is already set up show the same lines
+local function addTransferInformation(action, entry)
+    addSection(action.Rows, tr("Transfer Information"), SECTION_TOP)
+    addRow(action.Rows, tr("Paid until:"), dateTexts(entry.paidUntil))
+    addRow(action.Rows, tr("New Owner:"), entry.newOwner)
+    addRow(action.Rows, tr("Transfer Date:"), dateTexts(entry.transferDate))
+    addPriceRow(action.Rows, tr("Price:"), entry.transferPrice)
+end
+
+openCancelTransfer = function(entry)
+    local action = openAction(tr("Cancel House Transfer"), entry, tr("Cancel Transfer"), BUTTON_WIDE, function()
+        confirm(tr("Confirm House Action"), tr("Do you really want to keep your house '%s'?\nYou will no longer transfer the house to %s on %s.",
+            entry.static.name, entry.newOwner, ServerTime.format(entry.transferDate)), function()
+                request(ACTION_CANCEL_TRANSFER, entry.id)
+                Cyclopedia.houseCloseAction()
+            end)
+    end)
+    addTransferInformation(action, entry)
+    addText(action.Rows, tr("If you want to keep this house, click on \"%s\".", tr("Cancel Transfer")), TEXT_TOP)
+end
+
+openAcceptTransfer = function(entry)
+    local action = openAction(tr("Accept House Transfer"), entry, tr("Accept Transfer"), BUTTON_WIDE, function()
+        confirm(tr("Confirm House Action"), tr("Do you want to accept the house transfer offered by %s for the property '%s'?\nThe transfer is scheduled for %s.\nThe transfer price was set to %s gold.\n\nMake sure to have enough gold in your bank account to pay the costs for this house transfer and the next rent.\nRemember to edit the door rights as only the guest list will be reset after the transfer!",
+            entry.owner, entry.static.name, ServerTime.format(entry.transferDate), comma_value(entry.transferPrice)), function()
+                request(ACTION_ACCEPT_TRANSFER, entry.id)
+                Cyclopedia.houseCloseAction()
+            end)
+    end)
+    addTransferInformation(action, entry)
+    addText(action.Rows, tr("Make sure to have enough gold in your bank account to pay the costs for this house transfer and the next rent.\nRemember to edit the door rights as only the guest list will be reset after the transfer!"), TEXT_TOP)
+end
+
+openRejectTransfer = function(entry)
+    local action = openAction(tr("Reject House Transfer"), entry, tr("Reject Transfer"), BUTTON_WIDE, function()
+        confirm(tr("Confirm House Action"), tr("Do you really want to reject the transfer for the house '%s' offered by %s?\nYou will not get the house. %s will keep the house and can set up a new transfer anytime.",
+            entry.static.name, entry.owner, entry.owner), function()
+                request(ACTION_REJECT_TRANSFER, entry.id)
+                Cyclopedia.houseCloseAction()
+            end)
+    end)
+    addTransferInformation(action, entry)
+    addText(action.Rows, tr("Reject the transfer if you do not want the house transferred to you."), TEXT_TOP)
 end
 
 -- window ----------------------------------------------------------------------------------------------
@@ -865,14 +1136,12 @@ local function createFooter()
     balance.Icon:setSize({ width = 12, height = 12 })
     balance.Icon:setImageSource(ICONS .. "icon-bankaccount")
 
-    local refresh = g_ui.createWidget("Button", window)
+    local refresh = g_ui.createWidget("TibiaButton", window)
     refresh:addAnchor(AnchorBottom, "BackButton", AnchorBottom)
     refresh:addAnchor(AnchorRight, "BackButton", AnchorLeft)
     refresh:setMarginRight(5)
     refresh:setSize({ width = 44, height = 20 })
-    refresh:setText("Refresh")
-    refresh:setColor("#c0c0c0")
-    refresh:setTextOffset({ x = 0, y = -1 })
+    refresh:setText(tr("Refresh"))
     refresh.onClick = Cyclopedia.houseRefresh
 
     footer = { balance, refresh }
@@ -883,11 +1152,11 @@ local function setupFilters()
     local top = UI.TopBase
     local function fill(combo, options, current, onChange)
         for _, option in ipairs(options) do
-            combo:addOption(option)
+            combo:addOption(tr(option), option)
         end
-        combo:setCurrentOption(current, true)
-        combo.onOptionChange = function(_, text)
-            onChange(text)
+        combo:setCurrentOptionByData(current, true)
+        combo.onOptionChange = function(_, _, option)
+            onChange(option)
         end
     end
 
@@ -942,8 +1211,7 @@ function showHouse()
     controllerCyclopedia.ui.CharmsBase1410:setVisible(false)
     createFooter()
     setupPreviewMap()
-    setupRose()
-    Cyclopedia.followWorldTime(UI.LateralBase.Sky)
+    setupNavigation()
     UI.onDestroy = function()
         removeEvent(preview.event)
         preview.widgets = {}

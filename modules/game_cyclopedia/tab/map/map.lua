@@ -118,7 +118,12 @@ function showMap()
     Cyclopedia.onUpdateCameraPosition()
 
     Cyclopedia.loadMap()
-    Cyclopedia.followWorldTime(UI.InformationBase.ScrollFrame.InternalBase.NavigationBase.rosePanel.ambients)
+    UI.InformationBase.ScrollFrame.InternalBase.NavigationBase.minimapRose.onRoseClick = function(_, offsetX, offsetY)
+        Cyclopedia.onMapRoseClick(offsetX, offsetY)
+    end
+    UI.InformationBase.ScrollFrame.InternalBase.NavigationBase.layersSlider.onLayerChange = function(_, layer)
+        Cyclopedia.setMapLayer(layer)
+    end
 
     controllerCyclopedia.ui.CharmsBase:setVisible(false)
     controllerCyclopedia.ui.GoldBase:setVisible(true)
@@ -172,15 +177,16 @@ end
 
 local function buildMarkButtons()
     local list = UI.InformationBase.ScrollFrame.InternalBase.DisplayBase.MarkList
-    local _, count, size = UIMinimap.getMarkSheet()
+    local _, count = UIMinimap.getMarkSheet()
     for i = 0, count - 1 do
-        local button = g_ui.createWidget("MapMarkButton", list)
+        local button = g_ui.createWidget("TibiaMinimapMarkSelectionButton", list)
+        button:setTooltip(tr('Show or hide this kind of mark'))
         button:setId(tostring(i))
         button:addAnchor(AnchorTop, "parent", AnchorTop)
         button:addAnchor(AnchorLeft, "parent", AnchorLeft)
         button:setMarginTop(MARK_FIRST + math.floor(i / MARK_COLUMNS) * MARK_PITCH)
         button:setMarginLeft(MARK_FIRST + (i % MARK_COLUMNS) * MARK_PITCH)
-        button:getChildById("Icon"):setImageClip({ x = i * size, y = 0, width = size, height = size })
+        button:setIconCell(i)
         button.onCheckChange = Cyclopedia.onMarkButtonChange
     end
     -- everything starts shown
@@ -592,76 +598,14 @@ function Cyclopedia.refreshMapMarks()
     refreshAssetWidgets()
 end
 
-function Cyclopedia.foldMapPanel(panel, folded)
-    if not panel.openHeight then
-        panel.openHeight = panel:getHeight()
-    end
-    for _, child in ipairs(panel:getChildren()) do
-        if child:getId() ~= "Fold" then
-            child:setVisible(not folded)
-        end
-    end
-    panel:setHeight(folded and 19 or panel.openHeight)
-end
-
 function Cyclopedia.focusMap(pos)
     if UI and not UI:isDestroyed() and UI.MapBase then
         UI.MapBase.minimap:setCameraPosition({ x = pos.x, y = pos.y, z = pos.z })
     end
 end
 
-function Cyclopedia.moveMap(widget)
-    local distance = 5
-    local direction = widget:getId()
-    if direction == "n" then
-        UI.MapBase.minimap:move(0, distance)
-    elseif direction == "ne" then
-        UI.MapBase.minimap:move(-distance, distance)
-    elseif direction == "e" then
-        UI.MapBase.minimap:move(-distance, 0)
-    elseif direction == "se" then
-        UI.MapBase.minimap:move(-distance, -distance)
-    elseif direction == "s" then
-        UI.MapBase.minimap:move(0, -distance)
-    elseif direction == "sw" then
-        UI.MapBase.minimap:move(distance, -distance)
-    elseif direction == "w" then
-        UI.MapBase.minimap:move(distance, 0)
-    elseif direction == "nw" then
-        UI.MapBase.minimap:move(distance, distance)
-    end
-end
-
-function Cyclopedia.floorScrollBar(oldValue, value)
-    if value < oldValue then
-        UI.MapBase.minimap:floorUp()
-    elseif oldValue < value then
-        UI.MapBase.minimap:floorDown()
-    end
-
-    if value < 0 then
-        value = 0
-    elseif value > 15 then
-        value = 15
-    end
-end
-
-function ConvertLayer(Value)
-    if Value == 150 then
-        return 7
-    elseif Value == 300 then
-        return 15
-    elseif Value >= 1 and Value <= 300 then
-        return math.floor((Value - 1) / 20)
-    else
-        return 0
-    end
-end
-
 refreshVirtualFloors = function()
-    local mark = UI.InformationBase.ScrollFrame.InternalBase.NavigationBase.layersMark
-    mark:setMarginTop(((virtualFloor + 1) * 4) - 3)
-    UI.InformationBase.ScrollFrame.InternalBase.NavigationBase.automapLayers:setImageClip((virtualFloor * 14) .. ' 0 14 67')
+    UI.InformationBase.ScrollFrame.InternalBase.NavigationBase.layersSlider:setLayer(virtualFloor)
 
     -- Update player marker (cross) visibility on the minimap
     local cross = UI.MapBase.minimap.cross
@@ -717,23 +661,12 @@ function Cyclopedia.onUpdateCameraPosition()
     end
 end
 
-function Cyclopedia.onClickRoseButton(dir)
-    if dir == 'north' then
-        UI.MapBase.minimap:move(0, 1)
-    elseif dir == 'north-east' then
-        UI.MapBase.minimap:move(-1, 1)
-    elseif dir == 'east' then
-        UI.MapBase.minimap:move(-1, 0)
-    elseif dir == 'south-east' then
-        UI.MapBase.minimap:move(-1, -1)
-    elseif dir == 'south' then
-        UI.MapBase.minimap:move(0, -1)
-    elseif dir == 'south-west' then
-        UI.MapBase.minimap:move(1, -1)
-    elseif dir == 'west' then
-        UI.MapBase.minimap:move(1, 0)
-    elseif dir == 'north-west' then
-        UI.MapBase.minimap:move(1, 1)
+-- the centre of the rose brings the map back to the character, as in the official client
+function Cyclopedia.onMapRoseClick(offsetX, offsetY)
+    if offsetX == 0 and offsetY == 0 then
+        Cyclopedia.onUpdateCameraPosition()
+    else
+        UI.MapBase.minimap:scrollPixels(offsetX, offsetY, Cyclopedia.ROSE_PIXELS)
     end
 end
 
@@ -745,14 +678,9 @@ function Cyclopedia.setZoom(zoom)
     end
 end
 
-function Cyclopedia.downLayer()
-    if virtualFloor < 15 then
-        UI.MapBase.minimap:floorDown(1)
-    end
-end
-
-function Cyclopedia.upLayer()
-    if virtualFloor > 0 then
-        UI.MapBase.minimap:floorUp(1)
-    end
+-- floor chosen in the floor selector; the camera callback updates everything else
+function Cyclopedia.setMapLayer(layer)
+    local map = UI.MapBase.minimap
+    local camera = map:getCameraPosition()
+    map:setCameraPosition({ x = camera.x, y = camera.y, z = layer })
 end

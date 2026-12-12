@@ -109,7 +109,7 @@ function ShapedPerks.describe(x)
             perk.TextName = text.name
             perk.TextDesc = text.desc
             perk.IconSource = text.icon
-            perk.IconOffset = "512 0"
+            perk.IconOffset = "256 0"
         end
         return {perk = perk, first = general.first, last = general.last}
     end

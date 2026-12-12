@@ -167,6 +167,12 @@ function WheelOfDestiny.canAddPoints(index, ignoreMaxPoint)
   return false
 end
 
+-- what the player may do now: state 1 adds and removes (protection zone), 2 only adds; canAddPoints alone is the rule of
+-- the slices, used also to check the points that come from the server
+function WheelOfDestiny.canIncrease(index)
+  return (WheelOfDestiny.changeState == 1 or WheelOfDestiny.changeState == 2) and WheelOfDestiny.canAddPoints(index)
+end
+
 function WheelOfDestiny.canRemovePoints(index)
   if not WheelOfDestiny.isLit(index) then
     return false
@@ -284,34 +290,42 @@ function WheelOfDestiny.onRemoveClick()
   wheelOfDestinyWindow.selection.tabContent.openAtelier:setVisible(false)
   WheelOfDestiny.clickIndex = 0
   wheelPanel.borderSelectedWheel:setVisible(false)
-  wheelOfDestinyWindow:recursiveGetChildById('addMax'):setVisible(false)
-  wheelOfDestinyWindow:recursiveGetChildById('addOne'):setVisible(false)
-  wheelOfDestinyWindow:recursiveGetChildById('rmvMax'):setVisible(false)
-  wheelOfDestinyWindow:recursiveGetChildById('rmvOne'):setVisible(false)
+  wheelOfDestinyWindow:recursiveGetChildById('addArea'):setVisible(false)
+  wheelOfDestinyWindow:recursiveGetChildById('rmvArea'):setVisible(false)
 
 end
 
-function WheelOfDestiny.checkManagerPointsButtons(index)
-  wheelOfDestinyWindow:recursiveGetChildById('addMax'):setVisible(true)
-  wheelOfDestinyWindow:recursiveGetChildById('addOne'):setVisible(true)
-  wheelOfDestinyWindow:recursiveGetChildById('rmvMax'):setVisible(true)
-  wheelOfDestinyWindow:recursiveGetChildById('rmvOne'):setVisible(true)
-
-  if WheelOfDestiny.canAddPoints(index) then
-    wheelOfDestinyWindow:recursiveGetChildById('addMax'):setEnabled(true)
-    wheelOfDestinyWindow:recursiveGetChildById('addOne'):setEnabled(true)
-  else
-    wheelOfDestinyWindow:recursiveGetChildById('addMax'):setEnabled(false)
-    wheelOfDestinyWindow:recursiveGetChildById('addOne'):setEnabled(false)
+-- why the two buttons of one side are disabled (whyNoReduceTooltip and whyNoIncreaseTooltip of the official QML)
+local function getDisabledReason(index, adding)
+  local player = g_game.getLocalPlayer()
+  local allowed = WheelOfDestiny.changeState == 1 or (adding and WheelOfDestiny.changeState == 2)
+  if not allowed and player and not player:isPremium() then
+    return tr("Only Premium players can use the Wheel of Destiny.\n\nGet Premium to benefit from the numerous advantages of the Wheel of Destiny.")
   end
+  if not adding then
+    if not allowed and WheelOfDestiny.isLit(index) then
+      return tr("You need to be in a protection zone to change the Wheel of Destiny.")
+    end
+    return WheelOfDestiny.isLit(index) and
+      tr("You cannot remove promotion points from this slice, as this would interrupt the connection to an adjacent slice.") or
+      tr("This slice does not contain any promotion points that could be removed.")
+  end
+  if WheelOfDestiny.isLitFull(index) then
+    return tr("This slice is already filled.")
+  end
+  if WheelOfDestiny.canAddPoints(index, true) and WheelOfDestiny.getFreePoints() == 0 then
+    return tr("You have no promotion points left to spend.")
+  end
+  return tr("There must be a connected path from one of the central slices to this slice in order to be able to spend promotion points here.")
+end
 
-
-  if WheelOfDestiny.canRemovePoints(index) then
-    wheelOfDestinyWindow:recursiveGetChildById('rmvMax'):setEnabled(true)
-    wheelOfDestinyWindow:recursiveGetChildById('rmvOne'):setEnabled(true)
-  else
-    wheelOfDestinyWindow:recursiveGetChildById('rmvMax'):setEnabled(false)
-    wheelOfDestinyWindow:recursiveGetChildById('rmvOne'):setEnabled(false)
+function WheelOfDestiny.checkManagerPointsButtons(index)
+  for side, enabled in pairs({ add = WheelOfDestiny.canIncrease(index), rmv = WheelOfDestiny.canRemovePoints(index) }) do
+    local area = wheelOfDestinyWindow:recursiveGetChildById(side .. 'Area')
+    area:setVisible(true)
+    area:getChildById(side .. 'Max'):setEnabled(enabled)
+    area:getChildById(side .. 'One'):setEnabled(enabled)
+    area:setTooltip(enabled and '' or getDisabledReason(index, side == 'add'))
   end
 end
 
@@ -325,45 +339,16 @@ function WheelOfDestiny.onMouseRelease(self, mousePosition, mouseButton)
     return
   end
 
-  local countByModifier = 0
-  if g_keyboard.getModifiers() == KeyboardAltModifier then
-    countByModifier = 1
-  elseif g_keyboard.getModifiers() == KeyboardShiftModifier then
-    countByModifier = 50
-  elseif g_keyboard.getModifiers() == KeyboardCtrlModifier then
-    countByModifier = 100
-  end
-
-  local bonus = WheelBonus[index - 1]
-  local pointInvested = WheelOfDestiny.pointInvested[index]
-  local pointInvested = WheelOfDestiny.pointInvested[index]
-
-  if pointInvested > bonus.maxPoints then
-    if not WheelOfDestiny.canRemovePoints(index) then
-      return
-    end
-
-    onRmvMax(index)
-    WheelOfDestiny.checkManagerPointsButtons(index)
-    WheelOfDestiny.onWheelClick(mousePosition)
+  -- right click (onGridTileRightClicked of the official client): without keys fills the slice, with Shift and Ctrl adds
+  -- the same as +1; a slice that can take no more (full, or no free points) is emptied
+  if WheelOfDestiny.canIncrease(index) then
+    local modifiers = g_keyboard.getModifiers()
+    addPoints(index, modifiers == KeyboardNoModifier and math.huge or getPointStep(modifiers))
+  elseif WheelOfDestiny.isLit(index) and (WheelOfDestiny.isLitFull(index) or WheelOfDestiny.getFreePoints() == 0) then
+    removePoints(index, math.huge)
   else
-    if not WheelOfDestiny.canAddPoints(index) then
-      if WheelOfDestiny.canRemovePoints(index) then
-        onRmvMax(index)
-        WheelOfDestiny.checkManagerPointsButtons(index)
-        WheelOfDestiny.onWheelClick(mousePosition)
-      end
-      return
-    end
-
-    if countByModifier ~= 0 then
-      onAddCustom(index, countByModifier)
-    else
-      onAddMax(index)
-    end
-    WheelOfDestiny.checkManagerPointsButtons(index)
+    return
   end
-
   WheelOfDestiny.onWheelClick(mousePosition)
   return true
 end
@@ -640,50 +625,48 @@ function WheelOfDestiny.onCreate(vocationId)
   end
 end
 
-function onAddMax(index)
-  local index = index and index or WheelOfDestiny.clickIndex
-  if index == 0 then
-    return
+-- Points of one click on +1/-1 (TSkillWheelPageController of the 15.40 client): Shift 10, Ctrl 100, both 1000.
+function getPointStep(modifiers)
+  local step = bit.band(modifiers, KeyboardShiftModifier) ~= 0 and 10 or 1
+  if bit.band(modifiers, KeyboardCtrlModifier) ~= 0 then
+    step = step * 100
   end
+  return step
+end
 
-  local bonus = WheelBonus[index - 1]
-  local pointInvested = WheelOfDestiny.pointInvested[index]
-  if pointInvested >= bonus.maxPoints then
-    return
-  end
+function WheelOfDestiny.getFreePoints()
+  local total = (WheelOfDestiny.points or 0) + WheelOfDestiny.extraGemPoints + WheelOfDestiny.scrollPoints
+  return math.max(total - WheelOfDestiny.usedPoints, 0)
+end
 
-  local totalPoints = WheelOfDestiny.points + (WheelOfDestiny.extraGemPoints + WheelOfDestiny.scrollPoints)
-  local pointToInvest = math.max(totalPoints - WheelOfDestiny.usedPoints, 0)
+local function setSlicePoints(index, points)
+  local added = points > WheelOfDestiny.pointInvested[index]
+  WheelOfDestiny.pointInvested[index] = points
 
-  if pointToInvest == 1 then
-    return onAddOne(index)
-  end
-
-  local maxPoints = math.max(bonus.maxPoints, 0)
-  if not WheelOfDestiny.canAddPoints(index, true) then
-    return
-  end
-
-  WheelOfDestiny.pointInvested[index] = math.min((pointInvested + pointToInvest), maxPoints)
-
-  WheelOfDestiny.setSliceProgress(WheelOfDestiny.pointInvested[index], bonus.maxPoints)
-
+  WheelOfDestiny.setSliceProgress(points, WheelBonus[index - 1].maxPoints)
   WheelOfDestiny.configureDedication(index)
   WheelOfDestiny.configureConviction(index)
 
-  WheelOfDestiny.insertPoint(index, WheelOfDestiny.pointInvested[index])
-  WheelOfDestiny.insertUnlockedThe(index)
+  if added then
+    WheelOfDestiny.insertPoint(index, points)
+    WheelOfDestiny.insertUnlockedThe(index)
+  else
+    WheelOfDestiny.removePoint(index, points)
+    WheelOfDestiny.removeUnlockedThe(index)
+  end
 
   WheelOfDestiny.passivePoints = table.reserve(4, 0)
 
   local usedPoints = 0
-  for id, _points in pairs(WheelOfDestiny.pointInvested) do
-    usedPoints = usedPoints + _points
+  for id, invested in pairs(WheelOfDestiny.pointInvested) do
+    usedPoints = usedPoints + invested
     local bonus = WheelBonus[id - 1]
-    WheelOfDestiny.passivePoints[bonus.domain] = WheelOfDestiny.passivePoints[bonus.domain] + _points
+    WheelOfDestiny.passivePoints[bonus.domain] = WheelOfDestiny.passivePoints[bonus.domain] + invested
   end
 
   WheelOfDestiny.usedPoints = usedPoints
+
+  local totalPoints = WheelOfDestiny.points + (WheelOfDestiny.extraGemPoints + WheelOfDestiny.scrollPoints)
   wheelOfDestinyWindow.selection.points:setText(totalPoints - WheelOfDestiny.usedPoints .. " / ".. totalPoints)
 
   WheelOfDestiny.checkManagerPointsButtons(index)
@@ -693,229 +676,41 @@ function onAddMax(index)
   WheelOfDestiny.configureSummary()
   WheelOfDestiny.configurePassives()
 
-  if WheelOfDestiny.changeState == 0 or WheelOfDestiny.changeState == 2 then
+  if added and WheelOfDestiny.changeState == 2 then
     onWheelOfDestinyApply(false, false)
   end
 
-	WheelOfDestiny.checkApplyButton()
+  WheelOfDestiny.checkApplyButton()
 end
 
-function onAddOne(index)
-  local index = index and index or WheelOfDestiny.clickIndex
+-- count is limited by the points still free and by what fits in the slice
+function addPoints(index, count)
   if index == 0 then
     return
   end
-
-  local bonus = WheelBonus[index - 1]
-  local pointInvested = WheelOfDestiny.pointInvested[index]
-  if pointInvested >= bonus.maxPoints then
-    return
+  local invested = WheelOfDestiny.pointInvested[index]
+  count = math.min(count, WheelOfDestiny.getFreePoints(), WheelBonus[index - 1].maxPoints - invested)
+  if count > 0 and WheelOfDestiny.canIncrease(index) then
+    setSlicePoints(index, invested + count)
   end
-
-  if not WheelOfDestiny.canAddPoints(index, true) then
-    return
-  end
-
-  WheelOfDestiny.pointInvested[index] = pointInvested + 1
-
-  WheelOfDestiny.setSliceProgress(WheelOfDestiny.pointInvested[index], bonus.maxPoints)
-
-  WheelOfDestiny.configureDedication(index)
-  WheelOfDestiny.configureConviction(index)
-
-  WheelOfDestiny.insertPoint(index, WheelOfDestiny.pointInvested[index])
-  WheelOfDestiny.insertUnlockedThe(index)
-
-  WheelOfDestiny.passivePoints = table.reserve(4, 0)
-
-  local usedPoints = 0
-  for id, _points in pairs(WheelOfDestiny.pointInvested) do
-    usedPoints = usedPoints + _points
-    local bonus = WheelBonus[id - 1]
-    WheelOfDestiny.passivePoints[bonus.domain] = WheelOfDestiny.passivePoints[bonus.domain] + _points
-  end
-
-  WheelOfDestiny.usedPoints = usedPoints
-
-  local totalPoints = WheelOfDestiny.points + (WheelOfDestiny.extraGemPoints + WheelOfDestiny.scrollPoints)
-  wheelOfDestinyWindow.selection.points:setText(totalPoints - WheelOfDestiny.usedPoints .. " / ".. totalPoints)
-
-  WheelOfDestiny.checkManagerPointsButtons(index)
-  WheelOfDestiny.configureDedicationPerk()
-  WheelOfDestiny.configureConvictionPerk()
-  WheelOfDestiny.configureVessels()
-  WheelOfDestiny.configureSummary()
-  WheelOfDestiny.configurePassives()
-
-  if WheelOfDestiny.changeState == 0 or WheelOfDestiny.changeState == 2 then
-    onWheelOfDestinyApply(false, false)
-  end
-
-	WheelOfDestiny.checkApplyButton()
 end
 
-function onAddCustom(index, count)
-  local index = index and index or WheelOfDestiny.clickIndex
+function removePoints(index, count)
   if index == 0 then
     return
   end
-
-  local bonus = WheelBonus[index - 1]
-  local pointInvested = WheelOfDestiny.pointInvested[index]
-  if pointInvested >= bonus.maxPoints then
-    return
+  local invested = WheelOfDestiny.pointInvested[index]
+  if WheelOfDestiny.canRemovePoints(index) then
+    setSlicePoints(index, invested - math.min(count, invested))
   end
-
-  if not WheelOfDestiny.canAddPoints(index, true) then
-    return
-  end
-
-  local customCount = math.min(bonus.maxPoints, pointInvested + count)
-
-  WheelOfDestiny.pointInvested[index] = customCount
-
-  WheelOfDestiny.setSliceProgress(WheelOfDestiny.pointInvested[index], bonus.maxPoints)
-
-  WheelOfDestiny.configureDedication(index)
-  WheelOfDestiny.configureConviction(index)
-
-  WheelOfDestiny.insertPoint(index, WheelOfDestiny.pointInvested[index])
-  WheelOfDestiny.insertUnlockedThe(index)
-
-  WheelOfDestiny.passivePoints = table.reserve(4, 0)
-
-  local usedPoints = 0
-  for id, _points in pairs(WheelOfDestiny.pointInvested) do
-    usedPoints = usedPoints + _points
-    local bonus = WheelBonus[id - 1]
-    WheelOfDestiny.passivePoints[bonus.domain] = WheelOfDestiny.passivePoints[bonus.domain] + _points
-  end
-
-  WheelOfDestiny.usedPoints = usedPoints
-
-  local totalPoints = WheelOfDestiny.points + (WheelOfDestiny.extraGemPoints + WheelOfDestiny.scrollPoints)
-  wheelOfDestinyWindow.selection.points:setText(totalPoints - WheelOfDestiny.usedPoints .. " / ".. totalPoints)
-
-  WheelOfDestiny.checkManagerPointsButtons(index)
-  WheelOfDestiny.configureDedicationPerk()
-  WheelOfDestiny.configureConvictionPerk()
-  WheelOfDestiny.configureVessels()
-  WheelOfDestiny.configureSummary()
-  WheelOfDestiny.configurePassives()
-
-  if WheelOfDestiny.changeState == 0 or WheelOfDestiny.changeState == 2 then
-    onWheelOfDestinyApply(false, false)
-  end
-
-	WheelOfDestiny.checkApplyButton()
 end
 
-function onRmvMax(index)
-  local index = index and index or WheelOfDestiny.clickIndex
-  if index == 0 then
-    return
-  end
-
-  if WheelOfDestiny.changeState ~= 1 then
-    return false
-  end
-
-  local pointInvested = WheelOfDestiny.pointInvested[index]
-  if pointInvested == 0 then
-    return
-  end
-
-  if not WheelOfDestiny.canRemovePoints(index) then
-    return
-  end
-
-  local bonus = WheelBonus[index - 1]
-  WheelOfDestiny.pointInvested[index] = 0
-
-  WheelOfDestiny.setSliceProgress(WheelOfDestiny.pointInvested[index], bonus.maxPoints)
-
-  WheelOfDestiny.configureDedication(index)
-  WheelOfDestiny.configureConviction(index)
-
-  WheelOfDestiny.removePoint(index, WheelOfDestiny.pointInvested[index])
-  WheelOfDestiny.removeUnlockedThe(index)
-
-  WheelOfDestiny.passivePoints = table.reserve(4, 0)
-
-  local usedPoints = 0
-  for id, _points in pairs(WheelOfDestiny.pointInvested) do
-    usedPoints = usedPoints + _points
-    local bonus = WheelBonus[id - 1]
-    WheelOfDestiny.passivePoints[bonus.domain] = WheelOfDestiny.passivePoints[bonus.domain] + _points
-  end
-
-  WheelOfDestiny.usedPoints = usedPoints
-
-  local totalPoints = WheelOfDestiny.points + (WheelOfDestiny.extraGemPoints + WheelOfDestiny.scrollPoints)
-  wheelOfDestinyWindow.selection.points:setText(totalPoints - WheelOfDestiny.usedPoints .. " / ".. totalPoints)
-
-  WheelOfDestiny.checkManagerPointsButtons(index)
-  WheelOfDestiny.configureDedicationPerk()
-  WheelOfDestiny.configureConvictionPerk()
-  WheelOfDestiny.configureVessels()
-  WheelOfDestiny.configureSummary()
-  WheelOfDestiny.configurePassives()
-
-	WheelOfDestiny.checkApplyButton()
+function onAddMax()
+  addPoints(WheelOfDestiny.clickIndex, math.huge)
 end
 
-function onRmvOne(index)
-  local index = index and index or WheelOfDestiny.clickIndex
-  if index == 0 then
-    return
-  end
-
-  if not WheelOfDestiny.canRemovePoints(index) then
-    return
-  end
-
-  if WheelOfDestiny.changeState ~= 1 then
-    return false
-  end
-
-  local pointInvested = WheelOfDestiny.pointInvested[index]
-  if pointInvested == 0 then
-    return
-  end
-
-  local bonus = WheelBonus[index - 1]
-  WheelOfDestiny.pointInvested[index] = pointInvested - 1
-
-  WheelOfDestiny.setSliceProgress(WheelOfDestiny.pointInvested[index], bonus.maxPoints)
-
-  WheelOfDestiny.configureDedication(index)
-  WheelOfDestiny.configureConviction(index)
-
-  WheelOfDestiny.removePoint(index, WheelOfDestiny.pointInvested[index])
-  WheelOfDestiny.removeUnlockedThe(index)
-
-  WheelOfDestiny.passivePoints = table.reserve(4, 0)
-
-  local usedPoints = 0
-  for id, _points in pairs(WheelOfDestiny.pointInvested) do
-    usedPoints = usedPoints + _points
-    local bonus = WheelBonus[id - 1]
-    WheelOfDestiny.passivePoints[bonus.domain] = WheelOfDestiny.passivePoints[bonus.domain] + _points
-  end
-
-  WheelOfDestiny.usedPoints = usedPoints
-
-  local totalPoints = WheelOfDestiny.points + (WheelOfDestiny.extraGemPoints + WheelOfDestiny.scrollPoints)
-  wheelOfDestinyWindow.selection.points:setText(totalPoints - WheelOfDestiny.usedPoints .. " / ".. totalPoints)
-
-  WheelOfDestiny.checkManagerPointsButtons(index)
-  WheelOfDestiny.configureDedicationPerk()
-  WheelOfDestiny.configureConvictionPerk()
-  WheelOfDestiny.configureVessels()
-  WheelOfDestiny.configureSummary()
-  WheelOfDestiny.configurePassives()
-
-	WheelOfDestiny.checkApplyButton()
+function onRmvMax()
+  removePoints(WheelOfDestiny.clickIndex, math.huge)
 end
 
 -- What the server has (last 0x5F packet or last Apply): the footer buttons compare against it.
@@ -1039,7 +834,7 @@ end
 
 function WheelOfDestiny.configureDedication(index)
   wheelOfDestinyWindow.selection.tabContent.dedication:setWidth("185")
-  wheelOfDestinyWindow.selection.tabContent.dedication:setHeight("29")
+  wheelOfDestinyWindow.selection.tabContent.dedication:setHeight(26)
   wheelOfDestinyWindow.selection.tabContent.dedication:setText(getDedicationBonus(index))
   wheelOfDestinyWindow.selection.tabContent.information:setTooltip(getDedicationTooltip(index))
   if WheelOfDestiny.pointInvested[index] > 0 then
@@ -1915,10 +1710,8 @@ function WheelOfDestiny.onWheelPassiveClick(domain)
   wheelOfDestinyWindow.selection.tabContent.dedicationPb:setText(passive.." / ".. maximum)
   wheelPanel.borderSelectedWheel:setVisible(false)
 
-  wheelOfDestinyWindow:recursiveGetChildById('addMax'):setVisible(false)
-  wheelOfDestinyWindow:recursiveGetChildById('addOne'):setVisible(false)
-  wheelOfDestinyWindow:recursiveGetChildById('rmvMax'):setVisible(false)
-  wheelOfDestinyWindow:recursiveGetChildById('rmvOne'):setVisible(false)
+  wheelOfDestinyWindow:recursiveGetChildById('addArea'):setVisible(false)
+  wheelOfDestinyWindow:recursiveGetChildById('rmvArea'):setVisible(false)
 
   local m1, m2 = getPassiveInfo(domain)
 

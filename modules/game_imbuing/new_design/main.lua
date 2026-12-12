@@ -28,8 +28,6 @@ local MESSAGE_IMBUING_STATION_NOT_FOUND = 3
 local window = nil
 local confirmWindow = nil
 local messageWindow = nil
-local mouseGrabber = nil
-local isPicking = false
 
 -- mode: 'choice' | 'item' | 'scroll'
 local state = { mode = 'choice' }
@@ -186,61 +184,25 @@ end
 
 -- Picking an item ----------------------------------------------------------
 
-local function stopPicking()
-    if not isPicking then
+local function onItemPicked(target, reason)
+    if not window or not g_game.isOnline() then
         return
     end
-
-    isPicking = false
-    mouseGrabber:ungrabMouse()
-    g_mouse.popCursor('target')
-end
-
-local function onPickItemRelease(_, mousePosition, mouseButton)
-    local item = nil
-    if mouseButton == MouseLeftButton then
-        local clicked = modules.game_interface.getRootPanel():recursiveGetChildByPos(mousePosition, false)
-        if clicked then
-            if clicked:getClassName() == 'UIGameMap' then
-                local tile = clicked:getTile(mousePosition)
-                local thing = tile and tile:getTopMoveThing()
-                if thing and thing:isItem() then
-                    item = thing
-                end
-            elseif clicked:getClassName() == 'UIItem' and not clicked:isVirtual() then
-                item = clicked:getItem()
-            end
-        end
-    end
-
-    stopPicking()
     -- Shown again before asking the server, so its error dialogs have a window to return to.
     showWindow()
 
-    if item and item:isPickupable() then
+    local item = target and (target.item or (target.tile and target.tile:getTopMoveThing()))
+    if item and item:isItem() and item:isPickupable() then
         g_game.selectImbuementItem(item:getId(), item:getPosition(), item:getStackPos())
-    elseif mouseButton == MouseLeftButton then
+    elseif reason ~= 'cancelled' then
         modules.game_textmessage.displayFailureMessage(tr('Sorry, not possible.'))
     end
-    return true
 end
 
 local function startPicking()
-    if isPicking then
-        return
+    if TargetSelection.start(onItemPicked) then
+        window:hide()
     end
-
-    if not mouseGrabber then
-        mouseGrabber = g_ui.createWidget('UIWidget')
-        mouseGrabber:setVisible(false)
-        mouseGrabber:setFocusable(false)
-        mouseGrabber.onMouseRelease = onPickItemRelease
-    end
-
-    window:hide()
-    isPicking = true
-    mouseGrabber:grabMouse()
-    g_mouse.pushCursor('target')
 end
 
 -- Layout -------------------------------------------------------------------
@@ -633,16 +595,12 @@ function api.init()
 end
 
 function api.terminate()
-    stopPicking()
     destroyDialogs()
-    if mouseGrabber then
-        mouseGrabber:destroy()
-        mouseGrabber = nil
-    end
     if window then
         window:destroy()
         window = nil
     end
+    TargetSelection.cancel(onItemPicked)
     state = { mode = 'choice' }
 end
 

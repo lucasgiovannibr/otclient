@@ -303,6 +303,17 @@ function UIMinimap:reset()
     end
 end
 
+-- moves the camera by screen pixels in a direction (-1, 0 or 1 in each axis), in whole tiles and at least one
+function UIMinimap:scrollPixels(directionX, directionY, pixels)
+    local tiles = math.max(1, math.floor(pixels / self:getScale() + 0.5))
+    local camera = self:getCameraPosition()
+    self:setCameraPosition({
+        x = camera.x + directionX * tiles,
+        y = camera.y + directionY * tiles,
+        z = camera.z
+    })
+end
+
 function UIMinimap:move(x, y)
     local cameraPos = self:getCameraPosition()
     local scale = self:getScale()
@@ -424,11 +435,11 @@ function UIMinimap:createFlagWindow(pos)
     local okButton = window:getChildById('okButton')
     local cancelButton = window:getChildById('cancelButton')
 
-    local sheet, count, size = UIMinimap.getMarkSheet()
+    local _, count = UIMinimap.getMarkSheet()
     local group = UIRadioGroup.create()
     for i = 0, count - 1 do
-        local button = g_ui.createWidget('MinimapMarkButton', grid)
-        button:getChildById('icon'):setImageClip({ x = i * size, y = 0, width = size, height = size })
+        local button = g_ui.createWidget('TibiaMinimapMarkSelectionButton', grid)
+        button:setIconCell(i)
         button.icon = i
         group:addWidget(button)
     end

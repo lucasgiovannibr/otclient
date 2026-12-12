@@ -23,8 +23,7 @@ QuickLootButton < Button
   text-offset: 0 1
 
 // list with its scroll bar inside the frame
-QuickLootList < QuickLootFrame
-  background-color: #404040
+QuickLootList < TibiaSunkenRectangle
 
   ScrollablePanel
     id: list

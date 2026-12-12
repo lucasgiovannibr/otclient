@@ -35,6 +35,8 @@ TibiaCurrencyView < UIWidget
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
     margin-right: $currency-view-content-margin
+    // 1 px under the centre, as in the official prints
+    margin-top: 1
     image-auto-resize: true
 
 // TibiaCurrentBalanceView do QML: o saldo atual do jogador numa moeda (balanceType: GoldCoin = inventario + banco,

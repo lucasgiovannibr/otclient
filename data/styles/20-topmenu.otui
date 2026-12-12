@@ -68,15 +68,9 @@ MainToggleButton < UIButton
     visible: false
     image-source: /images/ui/bright-x20
 
-  UIWidget
+  TibiaRectangleHighlight
     id: highlight
-    size: 22 22
     visible: false
-    margin-top: -1
-    phantom: true
-    image-source: /images/ui/highlight
-    anchors.horizontalCenter: parent.horizontalCenter
-    anchors.verticalCenter: parent.verticalCenter
 
 TopMenuButtonsPanel < Panel
   layout:

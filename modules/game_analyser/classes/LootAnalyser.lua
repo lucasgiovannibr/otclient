@@ -66,8 +66,6 @@ if not LootAnalyser then
 	LootAnalyser.__index = LootAnalyser
 end
 
-local targetMaxMargin = 142
-
 
 function LootAnalyser:create()
 	LootAnalyser.launchTime = g_clock.millis()
@@ -87,6 +85,15 @@ function LootAnalyser:create()
 	
 	if not LootAnalyser.window then
 		return
+	end
+
+	-- right click on the gauge or on the graph: the same menu as the window button
+	for _, id in ipairs({ 'gauge', 'graphPanel' }) do
+		LootAnalyser.window.contentsPanel[id].onMouseRelease = function(_, mousePos, mouseButton)
+			if mouseButton == MouseRightButton then
+				return onLootingExtra(mousePos)
+			end
+		end
 	end
 
 	-- Hide buttons we don't want
@@ -164,15 +171,7 @@ function LootAnalyser:reset()
 	LootAnalyser.updateBalance = true
 
 	LootAnalyser.window.contentsPanel.graphPanel:clear()
-	
-	-- Initialize graph if it doesn't exist
-	if LootAnalyser.window.contentsPanel.graphPanel:getGraphsCount() == 0 then
-		LootAnalyser.window.contentsPanel.graphPanel:createGraph()
-		LootAnalyser.window.contentsPanel.graphPanel:setLineWidth(1, 1)
-		LootAnalyser.window.contentsPanel.graphPanel:setLineColor(1, TextColors.red)
-	end
-	
-	LootAnalyser.window.contentsPanel.graphPanel:addValue(1, 0)
+	LootAnalyser.window.contentsPanel.graphPanel:addSample(0)
 
 	LootAnalyser:updateWindow(true)
 end
@@ -228,16 +227,7 @@ function LootAnalyser:updateWindow(updateScroll, ignoreVisible)
 	contentsPanel.goldHour:setText(formatLargeNumber(math.floor(LootAnalyser.goldHour)))
 	contentsPanel.goldTarget:setText(formatMoney(LootAnalyser.target, ","))
 
-	if LootAnalyser.target == 0 and LootAnalyser.goldHour == 0 then
-		LootAnalyser.window.contentsPanel.lootTargetBG.lootArrow:setMarginLeft(targetMaxMargin / 2)
-	else
-		local target = math.max(1, LootAnalyser.target)
-		local current = LootAnalyser.goldHour
-		local percent = (current * 71) / target
-		LootAnalyser.window.contentsPanel.lootTargetBG.lootArrow:setMarginLeft(math.min(targetMaxMargin, math.ceil(percent)))
-	end
-
-	LootAnalyser.window.contentsPanel.lootTargetBG:setTooltip(string.format("Current: %d\nTarget: %d", LootAnalyser.goldHour, LootAnalyser.target))
+	contentsPanel.gauge:setValues(LootAnalyser.goldHour, LootAnalyser.target)
 
 	if not updateScroll then
 		return
@@ -326,19 +316,7 @@ function LootAnalyser:updateBasicUI()
 	end
 	
 	-- Update target gauge
-	if contentsPanel.lootTargetBG and contentsPanel.lootTargetBG.lootArrow then
-		if LootAnalyser.target == 0 and LootAnalyser.goldHour == 0 then
-			contentsPanel.lootTargetBG.lootArrow:setMarginLeft(targetMaxMargin / 2)
-		else
-			local target = math.max(1, LootAnalyser.target)
-			local current = LootAnalyser.goldHour
-			local percent = (current * 71) / target
-			contentsPanel.lootTargetBG.lootArrow:setMarginLeft(math.min(targetMaxMargin, math.ceil(percent)))
-		end
-
-		-- Update tooltip
-		contentsPanel.lootTargetBG:setTooltip(string.format("Current: %d\nTarget: %d", LootAnalyser.goldHour, LootAnalyser.target))
-	end
+	contentsPanel.gauge:setValues(LootAnalyser.goldHour, LootAnalyser.target)
 end
 
 function LootAnalyser:updateGraph()
@@ -346,13 +324,7 @@ function LootAnalyser:updateGraph()
 		return
 	end
 	
-	-- Ensure graph exists before adding value
-	if LootAnalyser.window.contentsPanel.graphPanel:getGraphsCount() == 0 then
-		LootAnalyser.window.contentsPanel.graphPanel:createGraph()
-		LootAnalyser.window.contentsPanel.graphPanel:setLineWidth(1, 1)
-		LootAnalyser.window.contentsPanel.graphPanel:setLineColor(1, TextColors.red)
-	end
-	LootAnalyser.window.contentsPanel.graphPanel:addValue(1, math.max(0, LootAnalyser.goldHour))
+	LootAnalyser.window.contentsPanel.graphPanel:addSample(math.max(0, LootAnalyser.goldHour))
 end
 
 function LootAnalyser:addLootedItems(item, name)
@@ -394,22 +366,20 @@ function LootAnalyser:setLootPerHourGauge(value)
 	LootAnalyser.window.contentsPanel.targetLabel:setVisible(value)
 	LootAnalyser.window.contentsPanel.goldLabelIcon:setVisible(value)
 	LootAnalyser.window.contentsPanel.goldTarget:setVisible(value)
-	LootAnalyser.window.contentsPanel.lootTargetBG:setVisible(value)
+	LootAnalyser.window.contentsPanel.gauge:setVisible(value)
 	LootAnalyser.window.contentsPanel.separatorGauge:setVisible(value)
 
 	LootAnalyser.gaugeVisible = value
 
 	if value then
-		LootAnalyser.window.contentsPanel.lootGraphBG:addAnchor(AnchorTop, 'separatorGauge', AnchorBottom)
+		LootAnalyser.window.contentsPanel.graphPanel:addAnchor(AnchorTop, 'separatorGauge', AnchorBottom)
 	else
-		LootAnalyser.window.contentsPanel.lootGraphBG:addAnchor(AnchorTop, 'separatorLootedItems', AnchorBottom)
+		LootAnalyser.window.contentsPanel.graphPanel:addAnchor(AnchorTop, 'separatorLootedItems', AnchorBottom)
 	end
 end
 
 function LootAnalyser:setLootPerHourGraph(value)
-	LootAnalyser.window.contentsPanel.lootGraphBG:setVisible(value)
 	LootAnalyser.window.contentsPanel.graphPanel:setVisible(value)
-	LootAnalyser.window.contentsPanel.graphHorizontal:setVisible(value)
 
 	LootAnalyser.graphVisible = value
 end
@@ -424,8 +394,9 @@ function LootAnalyser:getTarget()
 	return LootAnalyser.target
 end
 function LootAnalyser:setTarget(value)
-	LootAnalyser.target = tonumber(value)
+	LootAnalyser.target = tonumber(value) or 0
 	LootAnalyser.window.contentsPanel.goldTarget:setText(formatMoney(LootAnalyser.target, ","))
+	LootAnalyser.window.contentsPanel.gauge:setValues(LootAnalyser.goldHour, LootAnalyser.target)
 end
 
 function LootAnalyser:openTargetConfig()
@@ -436,14 +407,14 @@ function LootAnalyser:openTargetConfig()
 
 	window.onEnter = function()
 		local value = window.contentPanel.lootTarget:getText()
-		LootAnalyser.target = tonumber(value)
+		LootAnalyser:setTarget(value)
 		window:hide()
 	end
 	window.contentPanel.lootTarget:setText(tonumber(LootAnalyser.target) or '0')
 
 	window.contentPanel.ok.onClick = function()
 		local value = window.contentPanel.lootTarget:getText()
-		LootAnalyser.target = tonumber(value)
+		LootAnalyser:setTarget(value)
 		window:hide()
 	end
 	window.contentPanel.cancel.onClick = function()

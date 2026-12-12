@@ -1,7 +1,5 @@
-PhantomMiniWindow
+TibiaSidebarPanel
   id: mainhealthmanapanel
-  draggable: true
-  phantom: false
   &panelHeight: 28
   height: 28
 

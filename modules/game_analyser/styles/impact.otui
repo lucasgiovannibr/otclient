@@ -134,24 +134,12 @@ MiniWindow
       color: #c0c0c0
       font: Verdana Bold-11px
 
-    UIWidget
-      id: dpsBG
-      size: 152 11
-      image-auto-resize: true
-      image-source: /images/game/analyzer/targetBG
+    TibiaGauge
+      id: dpsGauge
       anchors.top: prev.bottom
+      anchors.left: parent.left
       anchors.right: parent.right
       margin-top: 5
-
-      UIWidget
-        id: dpsArrow
-        size: 9 8
-        image-auto-resize: true
-        image-source: /images/game/analyzer/arrow
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        margin-bottom: -2
-        margin-left: 71
 
     Label
       id: dpsLabel
@@ -179,35 +167,15 @@ MiniWindow
       anchors.right: parent.right
       margin-top: 7
 
-    UIWidget
-      id: dpsGraphBG
-      size: 133 82
-      image-auto-resize: true
-      image-source: /images/game/analyzer/dpsGraphBG
-      anchors.top: prev.bottom
-      anchors.left: parent.left
-      margin-left: 15
-      margin-top: 5
-
-    UIGraph
+    TibiaGraph
       id: graphDpsPanel
-      capacity: 400
-      background-color: #383636
-      color: red
-      size: 129 83
-      show-labels: false
-      anchors.top: prev.top
-      anchors.left: prev.left
-      image-source: /images/game/analyzer/dpsGraphBG
-
-    UIWidget
-      id: graphHorizontal
-      size: 140 9
-      image-auto-resize: true
-      image-source: /images/game/analyzer/graphDpsHorizontal
+      !y-label: tr('DPS')
+      !x-label: tr('Minutes')
+      minutes: 4
+      label-count-y: 4
       anchors.top: prev.bottom
       anchors.left: parent.left
-      margin-left: 7
+      anchors.right: parent.right
       margin-top: 5
 
     HorizontalSeparator
@@ -337,24 +305,12 @@ MiniWindow
       color: #c0c0c0
       font: Verdana Bold-11px
 
-    UIWidget
-      id: hpsBG
-      size: 152 11
-      image-auto-resize: true
-      image-source: /images/game/analyzer/targetBG
+    TibiaGauge
+      id: hpsGauge
       anchors.top: prev.bottom
+      anchors.left: parent.left
       anchors.right: parent.right
       margin-top: 5
-
-      UIWidget
-        id: hpsArrow
-        size: 9 8
-        image-auto-resize: true
-        image-source: /images/game/analyzer/arrow
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        margin-bottom: -2
-        margin-left: 71
 
     Label
       id: hpsLabelGauge
@@ -382,35 +338,15 @@ MiniWindow
       anchors.right: parent.right
       margin-top: 7
 
-    UIWidget
-      id: hpsGraphBG
-      size: 133 82
-      image-auto-resize: true
-      image-source: /images/game/analyzer/hpsGraphBG
-      anchors.top: prev.bottom
-      anchors.left: parent.left
-      margin-left: 15
-      margin-top: 5
-
-    UIGraph
+    TibiaGraph
       id: graphHealPanel
-      capacity: 400
-      background-color: #383636
-      color: red
-      size: 129 83
-      show-labels: false
-      anchors.top: prev.top
-      anchors.left: prev.left
-      image-source: /images/game/analyzer/hpsGraphBG
-
-    UIWidget
-      id: graphHPSHorizontal
-      size: 140 9
-      image-auto-resize: true
-      image-source: /images/game/analyzer/graphDpsHorizontal
+      !y-label: tr('HPS')
+      !x-label: tr('Minutes')
+      minutes: 4
+      label-count-y: 4
       anchors.top: prev.bottom
       anchors.left: parent.left
-      margin-left: 7
+      anchors.right: parent.right
       margin-top: 5
 
   UIWidget

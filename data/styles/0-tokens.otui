@@ -242,6 +242,10 @@
 &tableview-item-background: #484848
 &tableview-alternate-background: #414141
 &tableview-selection: #585858
+// Calendario (TibiaCalendarDay): cabecalho da semana (calendarDayCaptionHeight) e linha de evento
+// (calendarEventEntryHeight). Os fundos sao os da tabela: cabecalho, item, alternado e selecao
+&calendar-day-caption-height: 14
+&calendar-event-entry-height: 14
 
 // Menu de contexto
 &context-menu-selected-background: #808080
@@ -290,6 +294,53 @@
 &option-line-checkbox-margin: 5
 &gui-help-size: 12
 &gui-help-tooltip-width: 450
+
+// Contorno ao arrastar um item (TibiaObjectDropArea): 'white' aceita, 'red' recusa
+&drop-area-accept-color: #FFFFFF
+&drop-area-reject-color: #FF0000
+
+// Bonus da Proficiencia (TibiaProficiencyPerk): proficiencyPerkSize 48 e tamanhos oficiais das imagens, tudo
+// vezes proficiencyPerkScaleFactor 2
+&proficiency-perk-size: 96 96
+&proficiency-perk-image-size: 64 64
+&proficiency-perk-border-size: 76 76
+&proficiency-perk-highlight-size: 80 80
+&proficiency-perk-badge-size: 32 32
+&proficiency-perk-lock-size: 18 28
+
+// Grafico (TibiaGraph): graphGridColor, graphLineColor, graphLineWidth, tamanho implicito e Verdana10px
+&graph-size: 150 100
+&graph-backdrop: /images/ui/backdrop-dark-grey
+&graph-grid-color: #000000
+&graph-line-color: #CE1F16
+&graph-line-width: 2
+&graph-font: verdana-10px-outline
+&graph-text-color: #FFFFFF
+
+// Medidor (TibiaGauge): altura da gauge.png e linha do alvo em black1
+&gauge-size: 111 13
+&gauge-image: /images/ui/gauge
+&gauge-arrow-image: /images/ui/gauge-arrow
+&gauge-arrow-size: 9 8
+&gauge-line-color: $color-black1
+
+// Botao de escolha de icone (TibiaIconSelectionButton): implicitWidth/Height 16
+&icon-selection-button-size: 16 16
+&icon-selection-button-image-up: /images/ui/buttons/button-textured-up
+&icon-selection-button-image-down: /images/ui/buttons/button-textured-down
+
+// Rosa dos ventos (TibiaMinimapRose): tamanho da imagem automap-rose
+&minimap-rose-size: 43 43
+
+// Controle de andares (TibiaMapLayersSlider)
+&map-layers-slider-size: 20 67
+
+// Grade de escolher itens (TibiaItemSelectionGrid): 4 x 2.1 itens
+&item-selection-grid-size: 165 82
+
+// Marcador de tutorial (TibiaTutorialMarker): tutorialMarkerColor e tutorialMarkerBorderWidth
+&tutorial-marker-color: #00FF00
+&tutorial-marker-border-width: 2
 
 // Camada de desativado (TibiaDisabledOverlay)
 &disabled-overlay-opacity: 0.6

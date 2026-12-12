@@ -14,11 +14,9 @@ end
 
 function UIStatsBar:reloadBorder()
     if not self.grade then
-        if self.statsOrientation == 'horizontal' then
-            self.grade = self:getChildById('horizontalGrade')
-        elseif self.statsOrientation == 'vertical' then
-            self.grade = self:getChildById('verticalGrade')
-        end
+        -- StatsBarUp and StatsBarUpTransparent only have the horizontal one; its border serves both
+        self.grade = self:getChildById(self.statsOrientation == 'vertical' and 'verticalGrade' or 'horizontalGrade') or
+            self:getChildById('horizontalGrade')
     end
 
     for _, child in ipairs(self.grade:getChildren()) do
@@ -98,11 +96,60 @@ function UIStatsBar:onStyleApply(styleName, styleNode)
             self.showText = value
         elseif name == 'statsbar-orientation' then
             self.statsOrientation = value
+        elseif name == 'statsbar-right-to-left' then
+            self.rightToLeft = toboolean(value)
         elseif name == 'statsbar-grade' then
             self.statsGrade = value
         elseif name == 'statsbar-gradecolor' then
             self.statsGradeColor = value
         end
+    end
+end
+
+-- the official steps of the health colour (progressbar-<size>-<step>)
+local HEALTH_STEPS = { 100, 95, 60, 30, 10 }
+
+local function fillSource(self, percent)
+    local vertical = self.statsOrientation == 'vertical'
+    if self.statsType == 'health' then
+        local step = 4
+        for _, limit in ipairs(HEALTH_STEPS) do
+            if percent >= limit then
+                step = limit
+                break
+            end
+        end
+        if vertical then
+            return '/images/bars/progressbar-' .. self.statsSize .. '-' .. step .. '-vertical'
+        end
+        return '/images/bars/horizontal_health_progressbar_' .. self.statsSize .. '_' .. step
+    elseif self.statsType == 'mana' and vertical then
+        return '/images/bars/progressbar-blue-' .. self.statsSize .. '-vertical'
+    elseif self.statsType == 'manashield' then
+        return '/images/bars/progressbar-manashield-' .. self.statsSize .. (vertical and '-vertical' or '')
+    end
+    -- the experience and skill images are a single colour: the same one serves both orientations
+    return '/images/bars/horizontal_' .. self.statsType .. '_progressbar_' .. self.statsSize
+end
+
+-- from the left, from the right (official rightToLeft) or, in a vertical bar, from the bottom up
+local function anchorBar(self)
+    local from = self.statsOrientation == 'vertical' and 'bottom' or self.rightToLeft and 'right' or 'left'
+    if self.fillsFrom == from then
+        return
+    end
+    self.fillsFrom = from
+    local bar = self.bar
+    bar:breakAnchors()
+    bar:addAnchor(AnchorBottom, 'parent', AnchorBottom)
+    if from ~= 'bottom' then
+        bar:addAnchor(AnchorTop, 'parent', AnchorTop)
+    end
+    if from ~= 'right' then
+        bar:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+    end
+    if from ~= 'left' then
+        bar:addAnchor(AnchorRight, 'parent', AnchorRight)
     end
 end
 
@@ -115,58 +162,22 @@ function UIStatsBar:setValue(value, total)
     self.currentValue = value
     self.currentTotal = total
 
-    -- Bar dimension
-    if self.statsOrientation == 'horizontal' then
-        self.bar:setWidth(((self:getWidth() - 2) * value) / total)
-    elseif self.statsOrientation == 'vertical' then
-        self.bar:setHeight(((self:getHeight() - 2) * value) / total)
+    anchorBar(self)
+    local vertical = self.statsOrientation == 'vertical'
+    local length = math.floor(((vertical and self:getHeight() or self:getWidth()) - 2) * value / total)
+    if vertical then
+        self.bar:setHeight(length)
     else
-        return
+        self.bar:setWidth(length)
     end
-
-    -- Bar color
-    local percent = (value * 100) / total
-    if self.statsType == 'health' then
-        if percent >= 100 then
-            self.bar:setImageSource('/images/bars/' ..
-                self.statsOrientation .. '_health_progressbar_' .. self.statsSize .. '_100')
-        elseif percent >= 95 then
-            self.bar:setImageSource('/images/bars/' ..
-                self.statsOrientation .. '_health_progressbar_' .. self.statsSize .. '_95')
-        elseif percent >= 60 then
-            self.bar:setImageSource('/images/bars/' ..
-                self.statsOrientation .. '_health_progressbar_' .. self.statsSize .. '_60')
-        elseif percent >= 30 then
-            self.bar:setImageSource('/images/bars/' ..
-                self.statsOrientation .. '_health_progressbar_' .. self.statsSize .. '_30')
-        elseif percent >= 10 then
-            self.bar:setImageSource('/images/bars/' ..
-                self.statsOrientation .. '_health_progressbar_' .. self.statsSize .. '_10')
-        else
-            self.bar:setImageSource('/images/bars/' ..
-                self.statsOrientation .. '_health_progressbar_' .. self.statsSize .. '_4')
-        end
-    elseif self.statsType == 'mana' then
-        self.bar:setImageSource('/images/bars/' .. self.statsOrientation .. '_mana_progressbar_' .. self.statsSize)
-    elseif self.statsType == 'manashield' then
-        self.bar:setImageSource('/images/bars/' .. self.statsOrientation .. '_manashield_progressbar_' .. self.statsSize)
-    elseif self.statsType == 'experience' then
-        self.bar:setImageSource('/images/bars/' .. self.statsOrientation .. '_experience_progressbar_' .. self.statsSize)
-    elseif self.statsType == 'skill' then
-        self.bar:setImageSource('/images/bars/' .. self.statsOrientation .. '_skill_progressbar_' .. self.statsSize)
-    end
+    -- with size 0 the image would be drawn in its own size
+    self.bar:setVisible(length > 0)
+    self.bar:setImageSource(fillSource(self, (value * 100) / total))
 
     -- Text
     if self.showText then
         self.text:show()
-        if self.manaShieldText then
-            self.text:setText(self.manaShieldText)
-        else
-            self.text:setText(value .. '/' .. total)
-        end
-        if self.onStatsTextUpdate then
-            self.onStatsTextUpdate(self)
-        end
+        self.text:setText(value .. '/' .. total)
     else
         self.text:hide()
     end

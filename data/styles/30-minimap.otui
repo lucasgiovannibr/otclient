@@ -91,27 +91,10 @@ Minimap < UIMinimap
 // Minimap mark window ("Edit Mark"): used to create and to edit a mark.
 // The 40 icons come from the official sheet /images/game/minimap/markers (11x11 cells, 0-19 classic, 20-39 new).
 
-MinimapMarkButton < UICheckBox
-  size: 15 15
-  image-source: /images/ui/1pixel-up-frame
-  image-border: 1
-  change-cursor-image: true
-  cursor: pointer
-
-  $checked:
-    image-source: /images/ui/1pixel-down-frame
-
-  UIWidget
-    id: icon
-    anchors.centerIn: parent
-    size: 11 11
-    image-source: /images/game/minimap/markers
-    phantom: true
-
-// measures taken from the official dialog: 283x215, cells of 15 with 6 between them
+// measures of the official dialog: 285x218, field, marks and separator 16 from the border, 10 marks per row
 MinimapFlagWindow < NewMainWindow
   !text: tr('Edit Mark')
-  size: 283 215
+  size: 285 218
 
   Label
     id: descriptionLabel
@@ -130,8 +113,8 @@ MinimapFlagWindow < NewMainWindow
     anchors.left: parent.left
     anchors.right: parent.right
     margin-top: 30
-    margin-left: 11
-    margin-right: 11
+    margin-left: 12
+    margin-right: 12
     height: 16
 
   Label
@@ -149,13 +132,13 @@ MinimapFlagWindow < NewMainWindow
     id: markGrid
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 73
-    margin-left: 11
-    size: 204 78
+    margin-top: 74
+    margin-left: 12
+    size: 205 79
     layout:
       type: grid
-      cell-size: 15 15
-      cell-spacing: 6
+      cell-size: 16 16
+      cell-spacing: 5
       num-columns: 10
 
   HorizontalSeparator
@@ -163,9 +146,9 @@ MinimapFlagWindow < NewMainWindow
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.bottom: parent.bottom
-    margin-left: 11
-    margin-right: 11
-    margin-bottom: 34
+    margin-left: 12
+    margin-right: 12
+    margin-bottom: 37
 
   Button
     id: cancelButton
@@ -174,7 +157,7 @@ MinimapFlagWindow < NewMainWindow
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     margin-right: 12
-    margin-bottom: 10
+    margin-bottom: 12
 
   Button
     id: okButton
@@ -183,4 +166,4 @@ MinimapFlagWindow < NewMainWindow
     anchors.right: prev.left
     anchors.bottom: parent.bottom
     margin-right: 11
-    margin-bottom: 10
+    margin-bottom: 12

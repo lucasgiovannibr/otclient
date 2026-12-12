@@ -25,7 +25,7 @@ local function onGameStart()
 end
 
 -- widget shader used by the locked mod grades (Fragment Workshop) and by gems in locked vessels
-WHEEL_GREY_SHADER = 'wheel_grayscale'
+WHEEL_GREY_SHADER = 'widget_grayscale' -- registered by corelib/ui/uiproficiencyperk.lua
 -- Slice colours, taken from the official planner (tibia.com, wheelofdestinyplanner.min.js): every slice is drawn
 -- over the backdrop with the canvas operation "lighter" (additive). An available slice gets the whole shape in
 -- the "unlocked" colour, and the filled part (from the centre outwards) gets the "fill" colour on top of it.
@@ -60,7 +60,6 @@ local function setupSliceColors()
 end
 
 function init()
-  g_shaders.createFragmentShader(WHEEL_GREY_SHADER, '/game_wheel/shaders/grayscale.frag', false)
   g_shaders.createFragmentShader(WHEEL_MASK_SHADER, '/game_wheel/shaders/mask.frag', false)
   wheelWindow = g_ui.displayUI('wheel')
   mainPanel = wheelWindow:getChildById('mainPanel')
@@ -91,16 +90,12 @@ function init()
   selectedNewPresetRadio:selectWidget(newPresetWindow.contentPanel.import)
   selectedNewPresetRadio.onSelectionChange = WheelOfDestiny.onNewPresetSelectionChange
 
-  local addOneButton = wheelOfDestinyWindow:recursiveGetChildById('addOne')
-  local rmvOneButton = wheelOfDestinyWindow:recursiveGetChildById('rmvOne')
-
-  g_mouse.bindAutoPress(addOneButton, function()
-    onAddOne()
-  end, 500, nil)
-
-  g_mouse.bindAutoPress(rmvOneButton, function()
-    onRmvOne()
-  end, 500, nil)
+  wheelOfDestinyWindow:recursiveGetChildById('addOne').onTrigger = function(_, modifiers)
+    addPoints(WheelOfDestiny.clickIndex, getPointStep(modifiers))
+  end
+  wheelOfDestinyWindow:recursiveGetChildById('rmvOne').onTrigger = function(_, modifiers)
+    removePoints(WheelOfDestiny.clickIndex, getPointStep(modifiers))
+  end
 
   GemPerks.install()
   loadMenu('wheelMenu')

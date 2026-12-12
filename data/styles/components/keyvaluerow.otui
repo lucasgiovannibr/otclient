@@ -1,0 +1,31 @@
+// Design system: linha "rotulo: valor". Espelha o TibiaKeyValueRowLayout do client.exe 15.40 (detalhes das casas).
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial: RowLayout com spacing marginRelated (5): rotulo "Caption" com largura fixa e texto a direita (keyTextWidth) ou
+// com a largura dele, valor "Dialog" e, quando ha, a moeda. Altura 15 = linha de 13 do Qt + marginNarrow (2), o
+// espaco entre linhas das telas oficiais: use-as com spacing 0.
+// Chaves e funcoes: modules/corelib/ui/uikeyvaluerowlayout.lua.
+TibiaKeyValueRowLayout < UIWidget
+  __class: UIKeyValueRowLayout
+  height: 15
+
+  TibiaTextCaption
+    id: keyLabel
+    anchors.top: parent.top
+    anchors.left: parent.left
+    height: 15
+
+  TibiaText
+    id: valueLabel
+    anchors.top: parent.top
+    anchors.left: parent.left
+    height: 15
+
+  UIWidget
+    id: icon
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 3
+    image-auto-resize: true
+    phantom: true
+    visible: false

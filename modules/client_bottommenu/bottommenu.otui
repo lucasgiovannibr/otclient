@@ -17,32 +17,6 @@ BoostedLabel < Label
   anchors.top: prev.bottom
   margin-top: 3
 
-// columns of the small event table, without the day cell decorations of the calendar
-LoginScheduleHeader < Label
-  height: 14
-  font: Verdana Bold-11px-13line
-  color: #c0c0c0
-  text-align: center
-  background-color: #363636
-
-LoginScheduleColumn < UICalendar
-  phantom: true
-
-  UIWidget
-    id: dayAndSeason
-    size: 0 0
-    anchors.left: parent.left
-    anchors.top: parent.top
-
-    UIWidget
-      id: season
-      size: 0 0
-
-  UIWidget
-    id: content
-    anchors.fill: parent
-    phantom: true
-
 ShowOffWidget < UIWidget
   height: 90
   anchors.left: parent.left
@@ -118,28 +92,23 @@ Panel
     BottomMenuTitle
       !text: tr('Event Schedule')
 
-    UIWidget
-      anchors.top: parent.top
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.bottom: parent.bottom
-      margin-left: 10
-      margin-right: 10
-      margin-top: 22
-      margin-bottom: 10
-      image-source: /images/ui/widget_border
-      image-border: 1
-      @onClick: onClickOnCalendar()
+    // the columns of the official login screen: a TibiaCalendarDay outside a calendar, without a number
+    TibiaFrame1PixelDown
+      id: schedule
+      anchors.fill: parent
+      margin: 22 10 10 10
 
-      LoginScheduleHeader
+      TibiaCalendarDayCaption
+        id: activeCaption
         !text: tr('Active')
-        width: 110
+        width: 112
         anchors.top: parent.top
         anchors.left: parent.left
         margin-top: 1
         margin-left: 1
 
-      LoginScheduleHeader
+      TibiaCalendarDayCaption
+        id: upcomingCaption
         !text: tr('Upcoming')
         anchors.top: parent.top
         anchors.left: parent.left
@@ -147,70 +116,33 @@ Panel
         margin-top: 1
         margin-left: 113
         margin-right: 1
+        right-frame: false
 
-      UIWidget
-        height: 1
+      TibiaCalendarDay
+        id: activeScheduleEvent
+        entry-of-calendar: false
+        width: 112
         anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        margin-top: 15
+        margin-bottom: 1
+        margin-left: 1
+        @onClick: onClickOnCalendar()
+
+      TibiaCalendarDay
+        id: upcomingScheduleEvent
+        entry-of-calendar: false
+        right-frame: false
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
         margin-top: 15
-        margin-left: 1
-        margin-right: 1
-        background-color: #2a2a2a
-
-      UIWidget
-        height: 1
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        margin-top: 16
-        margin-left: 1
-        margin-right: 1
-        background-color: #747474
-
-      LoginScheduleColumn
-        id: activeScheduleEvent
-        width: 110
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        margin-top: 17
-        margin-bottom: 1
-        margin-left: 1
-        background-color: #585858
-
-      LoginScheduleColumn
-        id: upcomingScheduleEvent
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        margin-top: 17
         margin-bottom: 1
         margin-left: 113
         margin-right: 1
-        background-color: #414141
         @onClick: onClickOnCalendar()
-
-      UIWidget
-        width: 1
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        margin-left: 111
-        margin-top: 1
-        margin-bottom: 1
-        background-color: #262626
-
-      UIWidget
-        width: 1
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        margin-left: 112
-        margin-top: 1
-        margin-bottom: 1
-        background-color: #747474
 
   MiniQtWindow
     id: boostedWindow

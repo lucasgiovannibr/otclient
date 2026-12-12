@@ -351,90 +351,26 @@ function StatsBar.getCurrentStatsBar()
     return nil
 end
 
-local MANA_SHIELD_TEXT_FORMAT = '%d/%d (%d/%d)'
-local MANA_SHIELD_ICON_ID = 'manashieldIcon'
-local MANA_SHIELD_TAIL_ID = 'manashieldTail'
-local MANA_SHIELD_ICON_SOURCE = '/images/game/states/player-state-flags'
-local MANA_SHIELD_ICON_CLIP = '234 0 9 9'
-local MANA_SHIELD_ICON_SIZE = 9
-local MANA_SHIELD_ICON_MARGIN = 5
-local MANA_TEXT_WIDTH = 400
+-- heights of the large style (QML largeManaBarAndShieldComponent: floor(27 / 2), 1 px between the bars)
+local LARGE_HEIGHT = 27
+local LARGE_HALF_HEIGHT = 13
 
-local function getManaShieldIcon(manashieldBar)
-    local icon = manashieldBar:getChildById(MANA_SHIELD_ICON_ID)
-    if not icon then
-        icon = g_ui.createWidget('UIWidget', manashieldBar)
-        icon:setId(MANA_SHIELD_ICON_ID)
-        icon:setImageSource(MANA_SHIELD_ICON_SOURCE)
-        icon:setImageClip(MANA_SHIELD_ICON_CLIP)
-        icon:setSize(tosize(MANA_SHIELD_ICON_SIZE .. ' ' .. MANA_SHIELD_ICON_SIZE))
-        icon:setImageSize(tosize(MANA_SHIELD_ICON_SIZE .. ' ' .. MANA_SHIELD_ICON_SIZE))
-        icon:setFocusable(false)
-        icon:setTooltip(tr('Mana Shield'))
-        icon:hide()
+-- current and total mana shield, or nil when there is none to show
+function StatsBar.getManaShield(player)
+    if player:isKnight() or player:isPaladin() or player:isMonk() then
+        return nil
     end
-    return icon
+    local shield, maxShield = player:getManaShield(), player:getMaxManaShield()
+    if shield > 0 and maxShield > 0 then
+        return shield, maxShield
+    end
+    return nil
 end
 
-local function getManaShieldTail(manashieldBar)
-    local tail = manashieldBar:getChildById(MANA_SHIELD_TAIL_ID)
-    if not tail then
-        tail = g_ui.createWidget('Label', manashieldBar)
-        tail:setId(MANA_SHIELD_TAIL_ID)
-        local font = manashieldBar.text:getFont()
-        if font ~= '' then
-            tail:setFont(font)
-        end
-        tail:setColor(manashieldBar.text:getColor())
-        tail:hide()
-    end
-    return tail
-end
-
-local function updateManaShieldText(manashieldBar, manaText, showIcon)
-    local text = manashieldBar and manashieldBar.text
-    if not text then
-        return
-    end
-
-    manaText = manaText or manashieldBar.manaShieldText or text:getText()
-    showIcon = showIcon == nil and manashieldBar.showManaShieldIcon or showIcon
-    manashieldBar.manaShieldText = manaText
-    manashieldBar.showManaShieldIcon = showIcon and true or false
-
-    local icon = getManaShieldIcon(manashieldBar)
-    local tail = getManaShieldTail(manashieldBar)
-    local closeIndex = manaText:find(')', 1, true)
-
-    if not showIcon or not closeIndex then
-        text:setText(manaText)
-        text:setWidth(MANA_TEXT_WIDTH)
-        text:setMarginLeft(0)
-        icon:hide()
-        tail:hide()
-        return
-    end
-
-    text:setText(manaText:sub(1, closeIndex - 1))
-    local textWidth = text:getTextSize().width
-    tail:setText(manaText:sub(closeIndex))
-    local tailWidth = tail:getTextSize().width
-
-    text:setWidth(textWidth)
-    text:setMarginLeft(-math.floor((MANA_SHIELD_ICON_MARGIN + MANA_SHIELD_ICON_SIZE + tailWidth) / 2))
-
-    icon:addAnchor(AnchorLeft, 'text', AnchorLeft)
-    icon:addAnchor(AnchorVerticalCenter, 'text', AnchorVerticalCenter)
-    icon:setMarginLeft(textWidth + MANA_SHIELD_ICON_MARGIN)
-    icon:raise()
-    icon:show()
-
-    tail:setWidth(tailWidth)
-    tail:addAnchor(AnchorLeft, 'text', AnchorLeft)
-    tail:addAnchor(AnchorVerticalCenter, 'text', AnchorVerticalCenter)
-    tail:setMarginLeft(textWidth + MANA_SHIELD_ICON_SIZE + MANA_SHIELD_ICON_MARGIN)
-    tail:raise()
-    tail:show()
+local function setManaShieldText(widget, value, tail)
+    widget.value:setText(value)
+    widget.tail:setText(tail)
+    widget:setWidth(widget.value:getTextSize().width + widget.icon:getWidth() + widget.tail:getTextSize().width)
 end
 
 function StatsBar.reloadCurrentStatsBarQuickInfo()
@@ -450,182 +386,29 @@ function StatsBar.reloadCurrentStatsBarQuickInfo()
         return
     end
 
-    local mana = player:getMana()
-    local maxMana = player:getMaxMana()
+    local mana, maxMana = player:getMana(), player:getMaxMana()
+    local shield, maxShield = StatsBar.getManaShield(player)
 
     bar.health:setValue(player:getHealth(), player:getMaxHealth())
 
-    local manashield = 0
-    local maxManaShield = 0
-    
-    if player.getManaShield then
-        manashield = player:getManaShield()
-    end
-    
-    if not bar.mana.defaultHeight then
-        bar.mana.defaultHeight = bar.mana:getHeight()
-    end
-
-    bar.mana:setValue(mana, maxMana)
-    
-    if player.getMaxManaShield then
-        maxManaShield = player:getMaxManaShield()
-    end
-
-    local isWarrior = player:isKnight() or player:isPaladin() or player:isMonk()
-    local shouldShowManaShield = manashield > 0 and maxManaShield > 0 and not isWarrior
-    local currentStatsBarName = StatsBar.getCurrentStatsBarWithPositionName()
-
-    if not shouldShowManaShield then
-        if bar.mana.defaultHeight then
-            bar.mana:setHeight(bar.mana.defaultHeight)
+    if bar.manaAndShield then
+        bar.mana:setVisible(not shield)
+        bar.manaAndShield:setVisible(shield ~= nil)
+        if shield then
+            bar.manaAndShield:setPercents(maxMana > 0 and mana * 100 / maxMana or 0, shield * 100 / maxShield)
+            setManaShieldText(bar.manaAndShield.shieldText,
+                string.format('%d/%d (%d/%d', mana, maxMana, shield, maxShield), ')')
         end
-        bar.mana.showText = true
-        if bar.mana.text then
-            bar.mana.text:show()
-        end
-        -- the value was set while the text could still be hidden
-        bar.mana:setValue(mana, maxMana)
-
-        bar.manashield:setMarginTop(0)
-        bar.manashield:setHeight(0)
-        bar.manashield:hide()
-        bar.manashield:setValue(0, 0)
-        bar.manashield.bar:hide()
-        bar.manashield.text:hide()
-        bar.manashield.showText = false
-        if bar.manashield.text then
-            bar.manashield.text:hide()
-            bar.manashield.text:setMarginTop(0)
-            bar.manashield.text:setMarginBottom(0)
-        end
-        updateManaShieldText(bar.manashield, '', false)
-        return
-    end
-
-    if shouldShowManaShield and (currentStatsBarName == 'LargeOnTop' or currentStatsBarName == 'LargeOnBottom') then
-        local fullHeight = bar.mana.defaultHeight
-        local manaHeight = math.floor(fullHeight / 2)
-        local shieldHeight = math.max(1, fullHeight - manaHeight)
-
-        bar.mana:setHeight(manaHeight - 2)
-        bar.manashield:show()
-        bar.manashield:setMarginTop(4)
-        bar.manashield:setHeight(shieldHeight - 2)
-        bar.manashield:setValue(manashield, maxManaShield)
-        bar.manashield.text:setWidth(400)
-        local manaText = string.format('%d/%d', manashield, maxManaShield)
-        if not bar.manashield or not bar.manashield.text then
-            return
-        end
-        bar.manashield.text:setMarginBottom(0)
-        bar.manashield.text:show()
-        bar.manashield.text:raise()
-        bar.manashield.bar:show()
-        bar.manashield.showText = true
-        updateManaShieldText(bar.manashield, manaText, false)
-    elseif shouldShowManaShield and (currentStatsBarName == 'DefaultOnTop' or currentStatsBarName == 'DefaultOnBottom') then
-        local fullHeight = bar.mana.defaultHeight
-        local manaHeight = math.floor(fullHeight / 2)
-        local shieldHeight = math.max(1, fullHeight - manaHeight)
-
-        bar.mana.showText = false
-        if bar.mana.text then
-            bar.mana.text:hide()
-        end
-        bar.mana:setHeight(manaHeight)
-        bar.mana.text:hide()
-        bar.manashield:show()
-        bar.manashield:setHeight(shieldHeight)
-        bar.manashield:setValue(manashield, maxManaShield)
-        bar.manashield.text:setWidth(400)
-        local textOffset = math.floor(manaHeight / 2)
-        local manaText = string.format(MANA_SHIELD_TEXT_FORMAT, mana, maxMana, manashield, maxManaShield)
-        if not bar.manashield or not bar.manashield.text then
-            return
-        end
-        bar.manashield.text:setMarginTop(-textOffset)
-        bar.manashield.text:setMarginBottom(0)
-        bar.manashield.text:show()
-        bar.manashield.text:raise()
-        bar.manashield.bar:show()
-        bar.manashield.showText = true
-        updateManaShieldText(bar.manashield, manaText, true)
-    elseif shouldShowManaShield and (currentStatsBarName == 'ParallelOnTop' or currentStatsBarName == 'ParallelOnBottom') then
-        local fullHeight = bar.mana.defaultHeight
-        local manaHeight = math.floor(fullHeight / 2)
-        local shieldHeight = math.max(1, fullHeight - manaHeight)
-
-        bar.mana.showText = false
-        if bar.mana.text then
-            bar.mana.text:hide()
-        end
-
-        bar.mana:setHeight(manaHeight)
-        bar.mana.text:hide()
-        bar.manashield:show()
-        bar.manashield:setHeight(shieldHeight)
-        bar.manashield:setValue(manashield, maxManaShield)
-        bar.manashield.text:setWidth(400)
-        local textOffset = math.floor(manaHeight / 2)
-        local manaText = string.format(MANA_SHIELD_TEXT_FORMAT, mana, maxMana, manashield, maxManaShield)
-        if not bar.manashield or not bar.manashield.text then
-            return
-        end
-        bar.manashield.text:setMarginTop(-textOffset)
-        bar.manashield.text:setMarginBottom(0)
-        bar.manashield.text:show()
-        bar.manashield.text:raise()
-        bar.manashield.bar:show()
-        bar.manashield.showText = true
-        updateManaShieldText(bar.manashield, manaText, true)
-    elseif shouldShowManaShield and (currentStatsBarName == 'CompactOnTop' or currentStatsBarName == 'CompactOnBottom') then
-        local fullHeight = bar.mana.defaultHeight
-        local manaHeight = math.floor(fullHeight / 2)
-        local shieldHeight = math.max(1, fullHeight - manaHeight)
-
-        bar.mana.showText = false
-        if bar.mana.text then
-            bar.mana.text:hide()
-        end
-
-        bar.mana:setHeight(manaHeight)
-        bar.mana.text:hide()
-        bar.manashield:show()
-        bar.manashield:setHeight(shieldHeight)
-        bar.manashield:setValue(manashield, maxManaShield)
-        bar.manashield.text:setWidth(400)
-        local textOffset = math.floor(manaHeight / 2)
-        local manaText = string.format(MANA_SHIELD_TEXT_FORMAT, mana, maxMana, manashield, maxManaShield)
-        if not bar.manashield or not bar.manashield.text then
-            return
-        end
-        bar.manashield.text:setMarginTop(-textOffset)
-        bar.manashield.text:setMarginBottom(0)
-        bar.manashield.text:show()
-        bar.manashield.text:raise()
-        bar.manashield.bar:show()
-        bar.manashield.showText = true
-        updateManaShieldText(bar.manashield, manaText, true)
     else
-        bar.mana.showText = true
-
-        if bar.mana.defaultHeight then
-            bar.mana:setHeight(bar.mana.defaultHeight)
+        bar.mana.statsSize = shield and 'small' or 'large'
+        bar.mana:setHeight(shield and LARGE_HALF_HEIGHT or LARGE_HEIGHT)
+        bar.manashield:setVisible(shield ~= nil)
+        if shield then
+            bar.manashield:setValue(shield, 0, maxShield)
+            setManaShieldText(bar.manashield.shieldText, string.format('%d/%d', shield, maxShield), '')
         end
-
-        bar.manashield:setMarginTop(0)
-        bar.manashield:setHeight(0)
-        bar.manashield:hide()
-        bar.manashield.bar:hide()
-        bar.manashield.text:hide()
-        bar.manashield.showText = false
-        if bar.manashield.text then
-            bar.manashield.text:setMarginTop(0)
-            bar.manashield.text:setMarginBottom(0)
-        end
-        updateManaShieldText(bar.manashield, nil, false)
     end
+    bar.mana:setValue(mana, maxMana)
 end
 
 local function loadIcon(bitChanged, content, topmenu)
@@ -835,10 +618,10 @@ function constructStatsBar(dimension, placement)
         statsBar[dimensionOnPlacement]:setPhantom(false)
         statsBar[dimensionOnPlacement].health = statsBar[dimensionOnPlacement]:getChildById('health')
         statsBar[dimensionOnPlacement].mana = statsBar[dimensionOnPlacement]:getChildById('mana')
+        -- the large style has a bar for the shield, the others one bar with both
         statsBar[dimensionOnPlacement].manashield = statsBar[dimensionOnPlacement]:getChildById('manashield')
+        statsBar[dimensionOnPlacement].manaAndShield = statsBar[dimensionOnPlacement]:getChildById('manaAndShield')
         statsBar[dimensionOnPlacement].skills = statsBar[dimensionOnPlacement]:getChildById('skills')
-
-        statsBar[dimensionOnPlacement].manashield.onStatsTextUpdate = updateManaShieldText
 
         reloadSkillsTab(statsBar[dimensionOnPlacement].skills, statsBar[dimensionOnPlacement])
         StatsBar.reloadCurrentStatsBarQuickInfo()

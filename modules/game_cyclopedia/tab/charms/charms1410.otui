@@ -103,14 +103,13 @@ UIWidget
         image-source: /game_cyclopedia/images/button_clear_search
         phantom: true
 
-    TibiaFrame1PixelDown
+    TibiaSunkenRectangle
       id: CreaturesBase
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 47
       margin-left: 320
       size: 140 67
-      background-color: #404040
 
       ScrollablePanel
         id: CreatureList

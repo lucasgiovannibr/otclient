@@ -119,3 +119,19 @@ TibiaPremiumStateButton < TibiaButtonBlue
 
 TibiaPremiumStateButtonFlat < TibiaPremiumStateButton
   height: $premium-state-button-height-flat
+
+// TibiaGetCoinsButton (QML 0x1c37f70, Store e Market): TibiaButton verde com "Get" e a moeda a imageXOffset 8 do
+// centro; dica store_get_coins_tooltip. No oficial o texto e "Get     " (5 espacos), que o empurra para a esquerda:
+// aqui e o text-offset. A tela da o @onClick. Largura 64: medida da Store e do Market.
+TibiaGetCoinsButton < TibiaButtonGreen
+  width: 64
+  !text: tr('Get')
+  !tooltip: tr('Get Tibia Coins')
+  text-offset: -9 1
+  icon: /images/icons/icon-tibiacoin
+  icon-align: center
+  icon-offset: 8 0
+
+  $pressed:
+    text-offset: -8 2
+    icon-offset: 9 1

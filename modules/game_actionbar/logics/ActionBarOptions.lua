@@ -145,6 +145,14 @@ function resizeLockButtons()
     end
 end
 
+-- arrows at the ends of the bar: disabled when there is nothing more in that direction
+local function setScrollButtons(actionBar, prevEnabled, nextEnabled)
+    actionBar.prevPanel.prev:setEnabled(prevEnabled)
+    actionBar.prevPanel.first:setEnabled(prevEnabled)
+    actionBar.nextPanel.next:setEnabled(nextEnabled)
+    actionBar.nextPanel.last:setEnabled(nextEnabled)
+end
+
 function updateVisibleWidgets()
     for _, actionBar in pairs(actionBars) do
         if actionBar:isVisible() then
@@ -217,14 +225,7 @@ function updateVisibleWidgets()
             local prevEnabled = firstIndex > 1
             local nextEnabled = (firstIndex + visibleCount - 1) < totalChildren
             
-            if actionBar.prevPanel then
-                if actionBar.prevPanel.prev then actionBar.prevPanel.prev:setOn(prevEnabled) end
-                if actionBar.prevPanel.first then actionBar.prevPanel.first:setOn(prevEnabled) end
-            end
-            if actionBar.nextPanel then
-                if actionBar.nextPanel.next then actionBar.nextPanel.next:setOn(nextEnabled) end
-                if actionBar.nextPanel.last then actionBar.nextPanel.last:setOn(nextEnabled) end
-            end
+            setScrollButtons(actionBar, prevEnabled, nextEnabled)
         end
     end
 end
@@ -234,8 +235,6 @@ function moveActionButtons(widget)
     local actionBar = widget:getParent():getParent()
     local scroll = actionBar.actionScroll
     local tabBar = actionBar.tabBar
-    local buttons = {actionBar.prevPanel.prev, actionBar.prevPanel.first, actionBar.nextPanel.next,
-                     actionBar.nextPanel.last}
     local children = tabBar:getChildren()
     local reverseChildren = tabBar.getReverseChildren and tabBar:getReverseChildren() or {}
     local dimension = actionBar.isVertical and tabBar:getHeight() or tabBar:getWidth()
@@ -284,10 +283,7 @@ function moveActionButtons(widget)
 
     local prevEnabled = actionBar.firstVisibleIndex ~= 1
     local nextEnabled = actionBar.lastVisibleIndex ~= #children
-    buttons[1]:setOn(prevEnabled)
-    buttons[2]:setOn(prevEnabled)
-    buttons[3]:setOn(nextEnabled)
-    buttons[4]:setOn(nextEnabled)
+    setScrollButtons(actionBar, prevEnabled, nextEnabled)
 end
 
 function changeLockStatus(button, barType)

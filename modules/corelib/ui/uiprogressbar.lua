@@ -71,6 +71,12 @@ function UIProgressBar:updateFill(fill)
     local exact = inner * self:getProgress()
     -- the slim bar rounds (official SlimProgressbar: Math.round), the image bar cuts down
     local width = math.max(0, self.fillRound and math.floor(exact + 0.5) or math.floor(exact))
+    if (self.rightToLeft or false) ~= (self.fillsFromRight or false) then
+        self.fillsFromRight = self.rightToLeft
+        fill:removeAnchor(self.rightToLeft and AnchorLeft or AnchorRight)
+        local side = self.rightToLeft and AnchorRight or AnchorLeft
+        fill:addAnchor(side, 'parent', side)
+    end
     fill:setWidth(width)
     fill:setVisible(width > 0)
 end
@@ -147,6 +153,8 @@ function UIProgressBar:onStyleApply(name, node)
             end
         elseif name == 'fill-round' then
             self.fillRound = toboolean(value)
+        elseif name == 'right-to-left' then
+            self.rightToLeft = toboolean(value)
         elseif name == 'fill-offset' then
             self.fillOffset = tonumber(value)
         elseif name == 'background-border' then

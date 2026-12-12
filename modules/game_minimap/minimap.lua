@@ -4,16 +4,11 @@ local minimapWidget = nil -- bot fix
 local otmm = true
 local oldPos = nil
 local fullscreenWidget
-local virtualFloor = 7
+local MINIMAP_ROSE_PIXELS = 12 -- official TMinimapController: round(12 / zoom) tiles for each click
 local currentDayTime = {
     h = 12,
     m = 0
 }
-
-local function refreshVirtualFloors()
-    mapController.ui.layersPanel.layersMark:setMarginTop(((virtualFloor + 1) * 4) - 3)
-    mapController.ui.layersPanel.automapLayers:setImageClip((virtualFloor * 14) .. ' 0 14 67')
-end
 
 local function onPositionChange()
     local player = g_game.getLocalPlayer()
@@ -36,17 +31,11 @@ local function onPositionChange()
     end
 
     minimapWidget:setCrossPosition(pos)
-    virtualFloor = pos.z
-    refreshVirtualFloors()
+    mapController.ui.layersSlider:setLayer(pos.z)
 end
 
 mapController = Controller:new()
 mapController:setUI('minimap', modules.game_interface.getMainRightPanel())
-
--- game time shown by the compass rose (also used by the Cyclopedia)
-function getDayTime()
-    return currentDayTime
-end
 
 function onChangeWorldTime(hour, minute)
 --[[ 
@@ -73,31 +62,7 @@ Canary: void ProtocolGame::sendTibiaTime(int32_t time)
         onChangeWorldTime(nextH, nextM)
     end, 30000, 'dayTime')
 
-    local position = math.floor((124 / (24 * 60)) * ((hour * 60) + minute))
-    local mainWidth = 31
-    local secondaryWidth = 0
-
-    if (position + 31) >= 124 then
-        secondaryWidth = ((position + 31) - 124) + 1
-        mainWidth = 31 - secondaryWidth
-    end
-
-    mapController.ui.rosePanel.ambients.main:setWidth(mainWidth)
-    mapController.ui.rosePanel.ambients.secondary:setWidth(secondaryWidth)
-
-    if secondaryWidth == 0 then
-        mapController.ui.rosePanel.ambients.secondary:hide()
-    else
-        mapController.ui.rosePanel.ambients.secondary:setImageClip('0 0 ' .. secondaryWidth .. ' 31')
-        mapController.ui.rosePanel.ambients.secondary:show()
-    end
-
-    if mainWidth == 0 then
-        mapController.ui.rosePanel.ambients.main:hide()
-    else
-        mapController.ui.rosePanel.ambients.main:setImageClip(position .. ' 0 ' .. mainWidth .. ' 31')
-        mapController.ui.rosePanel.ambients.main:show()
-    end
+    UITibiaMinimapRose.setWorldTime((hour * 60 + minute) / 1440)
 end
 
 -- Minimap marks (used by the tile menu and the hotkeys)
@@ -148,13 +113,19 @@ local MINIMAP_HOTKEYS = {
     { 'Create Mark', '', function() createMarkHere() end, KEY_DOWN },
     { 'One Floor Down', 'Alt+PageDown', function() downLayer() end, KEY_DOWN },
     { 'One Floor Up', 'Alt+PageUp', function() upLayer() end, KEY_DOWN },
-    { 'Scroll East', 'Alt+Right', function() onClickRoseButton('east') end, KEY_PRESS },
-    { 'Scroll North', 'Alt+Up', function() onClickRoseButton('north') end, KEY_PRESS },
-    { 'Scroll South', 'Alt+Down', function() onClickRoseButton('south') end, KEY_PRESS },
-    { 'Scroll West', 'Alt+Left', function() onClickRoseButton('west') end, KEY_PRESS },
+    { 'Scroll East', 'Alt+Right', function() onMinimapRoseClick(1, 0) end, KEY_PRESS },
+    { 'Scroll North', 'Alt+Up', function() onMinimapRoseClick(0, -1) end, KEY_PRESS },
+    { 'Scroll South', 'Alt+Down', function() onMinimapRoseClick(0, 1) end, KEY_PRESS },
+    { 'Scroll West', 'Alt+Left', function() onMinimapRoseClick(-1, 0) end, KEY_PRESS },
     { 'Zoom In', 'Alt+End', function() zoomIn() end, KEY_PRESS },
     { 'Zoom Out', 'Alt+Home', function() zoomOut() end, KEY_PRESS }
 }
+
+-- floor chosen by the user in the floor selector
+local function onLayerChange(_, layer)
+    local camera = getMiniMapUi():getCameraPosition()
+    getMiniMapUi():setCameraPosition({ x = camera.x, y = camera.y, z = layer })
+end
 
 function mapController:onInit()
     for _, hotkey in ipairs(MINIMAP_HOTKEYS) do
@@ -169,6 +140,10 @@ function mapController:onInit()
             cyclopedia.syncMapMarks()
         end
     end
+    self.ui.minimapRose.onRoseClick = function(_, offsetX, offsetY)
+        onMinimapRoseClick(offsetX, offsetY)
+    end
+    self.ui.layersSlider.onLayerChange = onLayerChange
     self.ui.minimapBorder.minimap:getChildById('floorUpButton'):hide()
     self.ui.minimapBorder.minimap:getChildById('floorDownButton'):hide()
     self.ui.minimapBorder.minimap:getChildById('zoomInButton'):hide()
@@ -275,42 +250,21 @@ function fullscreen()
 end
 
 function upLayer()
-    if virtualFloor == 0 then
-        return
-    end
-
-    mapController.ui.minimapBorder.minimap:floorUp(1)
-    virtualFloor = virtualFloor - 1
-    refreshVirtualFloors()
+    local slider = mapController.ui.layersSlider
+    slider:changeLayer(slider:getLayer() - 1)
 end
 
 function downLayer()
-    if virtualFloor == 15 then
-        return
-    end
-
-    mapController.ui.minimapBorder.minimap:floorDown(1)
-    virtualFloor = virtualFloor + 1
-    refreshVirtualFloors()
+    local slider = mapController.ui.layersSlider
+    slider:changeLayer(slider:getLayer() + 1)
 end
 
-function onClickRoseButton(dir)
-    if dir == 'north' then
-        mapController.ui.minimapBorder.minimap:move(0, 1)
-    elseif dir == 'north-east' then
-        mapController.ui.minimapBorder.minimap:move(-1, 1)
-    elseif dir == 'east' then
-        mapController.ui.minimapBorder.minimap:move(-1, 0)
-    elseif dir == 'south-east' then
-        mapController.ui.minimapBorder.minimap:move(-1, -1)
-    elseif dir == 'south' then
-        mapController.ui.minimapBorder.minimap:move(0, -1)
-    elseif dir == 'south-west' then
-        mapController.ui.minimapBorder.minimap:move(1, -1)
-    elseif dir == 'west' then
-        mapController.ui.minimapBorder.minimap:move(1, 0)
-    elseif dir == 'north-west' then
-        mapController.ui.minimapBorder.minimap:move(1, 1)
+-- compass rose and "Scroll" hotkeys: -1, 0 or 1 in each axis; the centre brings the map back to the character
+function onMinimapRoseClick(offsetX, offsetY)
+    if offsetX == 0 and offsetY == 0 then
+        resetMap()
+    else
+        mapController.ui.minimapBorder.minimap:scrollPixels(offsetX, offsetY, MINIMAP_ROSE_PIXELS)
     end
 end
 
@@ -318,8 +272,7 @@ function resetMap()
     mapController.ui.minimapBorder.minimap:reset()
     local player = g_game.getLocalPlayer()
     if player then
-        virtualFloor = player:getPosition().z
-        refreshVirtualFloors()
+        mapController.ui.layersSlider:setLayer(player:getPosition().z)
     end
 end
 
@@ -350,7 +303,7 @@ function extendedView(extendedView)
         mapController.ui:show()
 
     end
-    mapController.ui.moveOnlyToMain = not extendedView
+    mapController.ui:setFreeMoving(extendedView)
 end
 
 function toggle()

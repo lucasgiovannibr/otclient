@@ -75,8 +75,7 @@ CharScroll < TibiaFrame1PixelDown
     scroll-bar: true
     scroll-bar-step: 36
 
-CharTable < TibiaFrame1PixelDown
-  background-color: #404040
+CharTable < TibiaSunkenRectangle
 
   UIWidget
     anchors.top: parent.top

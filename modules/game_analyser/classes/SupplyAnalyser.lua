@@ -66,8 +66,6 @@ if not SupplyAnalyser then
 	SupplyAnalyser.__index = SupplyAnalyser
 end
 
-local targetMaxMargin = 142
-
 function SupplyAnalyser:create()
 	SupplyAnalyser.launchTime = g_clock.millis()
 	SupplyAnalyser.session = 0
@@ -84,6 +82,15 @@ function SupplyAnalyser:create()
 	
 	if not SupplyAnalyser.window then
 		return
+	end
+
+	-- right click on the gauge or on the graph: the same menu as the window button
+	for _, id in ipairs({ 'gauge', 'graphPanel' }) do
+		SupplyAnalyser.window.contentsPanel[id].onMouseRelease = function(_, mousePos, mouseButton)
+			if mouseButton == MouseRightButton then
+				return onSupplyExtra(mousePos)
+			end
+		end
 	end
 
 	-- Hide buttons we don't want
@@ -172,15 +179,7 @@ function SupplyAnalyser:reset()
 	-- Clear and reset the graph
 	if SupplyAnalyser.window and SupplyAnalyser.window.contentsPanel and SupplyAnalyser.window.contentsPanel.graphPanel then
 		SupplyAnalyser.window.contentsPanel.graphPanel:clear()
-		
-		-- Initialize graph if it doesn't exist
-		if SupplyAnalyser.window.contentsPanel.graphPanel:getGraphsCount() == 0 then
-			SupplyAnalyser.window.contentsPanel.graphPanel:createGraph()
-			SupplyAnalyser.window.contentsPanel.graphPanel:setLineWidth(1, 1)
-			SupplyAnalyser.window.contentsPanel.graphPanel:setLineColor(1, TextColors.red)
-		end
-		
-		SupplyAnalyser.window.contentsPanel.graphPanel:addValue(1, 0)
+		SupplyAnalyser.window.contentsPanel.graphPanel:addSample(0)
 	end
 	
 	-- Update all UI elements immediately to reflect the reset (like HuntingAnalyser does)
@@ -225,16 +224,7 @@ function SupplyAnalyser:updateWindow(updateScroll, ignoreVisible)
 	contentsPanel.goldHour:setText(formatLargeNumber(math.floor(goldHour)))
 	contentsPanel.goldTarget:setText(formatMoney(target, ","))
 
-	if target == 0 and goldHour == 0 then
-		SupplyAnalyser.window.contentsPanel.supplyTargetBG.supplyArrow:setMarginLeft(targetMaxMargin / 2)
-	else
-		local targetValue = math.max(1, target)
-		local current = goldHour
-		local percent = (current * 71) / targetValue
-		SupplyAnalyser.window.contentsPanel.supplyTargetBG.supplyArrow:setMarginLeft(math.min(targetMaxMargin, math.ceil(percent)))
-	end
-
-	SupplyAnalyser.window.contentsPanel.supplyTargetBG:setTooltip(string.format("Current: %d\nTarget: %d", goldHour, target))
+	contentsPanel.gauge:setValues(SupplyAnalyser.goldHour, SupplyAnalyser.target)
 
 	if not updateScroll then
 		return
@@ -346,19 +336,7 @@ function SupplyAnalyser:updateBasicUI()
 	end
 	
 	-- Update target gauge
-	if contentsPanel.supplyTargetBG and contentsPanel.supplyTargetBG.supplyArrow then
-		if SupplyAnalyser.target == 0 and SupplyAnalyser.goldHour == 0 then
-			contentsPanel.supplyTargetBG.supplyArrow:setMarginLeft(targetMaxMargin / 2)
-		else
-			local target = math.max(1, SupplyAnalyser.target)
-			local current = SupplyAnalyser.goldHour
-			local percent = (current * 71) / target
-			contentsPanel.supplyTargetBG.supplyArrow:setMarginLeft(math.min(targetMaxMargin, math.ceil(percent)))
-		end
-
-		-- Update tooltip
-		contentsPanel.supplyTargetBG:setTooltip(string.format("Current: %d\nTarget: %d", SupplyAnalyser.goldHour, SupplyAnalyser.target))
-	end
+	contentsPanel.gauge:setValues(SupplyAnalyser.goldHour, SupplyAnalyser.target)
 end
 
 function SupplyAnalyser:updateGraph()
@@ -366,13 +344,7 @@ function SupplyAnalyser:updateGraph()
 		return
 	end
 	
-	-- Ensure graph exists before adding value
-	if SupplyAnalyser.window.contentsPanel.graphPanel:getGraphsCount() == 0 then
-		SupplyAnalyser.window.contentsPanel.graphPanel:createGraph()
-		SupplyAnalyser.window.contentsPanel.graphPanel:setLineWidth(1, 1)
-		SupplyAnalyser.window.contentsPanel.graphPanel:setLineColor(1, TextColors.red)
-	end
-	SupplyAnalyser.window.contentsPanel.graphPanel:addValue(1, math.max(0, SupplyAnalyser.goldHour))
+	SupplyAnalyser.window.contentsPanel.graphPanel:addSample(math.max(0, SupplyAnalyser.goldHour))
 end
 
 function SupplyAnalyser:getItemCount(itemId)
@@ -440,22 +412,20 @@ function SupplyAnalyser:setSupplyPerHourGauge(value)
 	SupplyAnalyser.window.contentsPanel.targetLabel:setVisible(value)
 	SupplyAnalyser.window.contentsPanel.goldLabelIcon:setVisible(value)
 	SupplyAnalyser.window.contentsPanel.goldTarget:setVisible(value)
-	SupplyAnalyser.window.contentsPanel.supplyTargetBG:setVisible(value)
+	SupplyAnalyser.window.contentsPanel.gauge:setVisible(value)
 	SupplyAnalyser.window.contentsPanel.separatorGauge:setVisible(value)
 
 	SupplyAnalyser.gaugeVisible = value
 
 	if value then
-		SupplyAnalyser.window.contentsPanel.supplyGraphBG:addAnchor(AnchorTop, 'separatorGauge', AnchorBottom)
+		SupplyAnalyser.window.contentsPanel.graphPanel:addAnchor(AnchorTop, 'separatorGauge', AnchorBottom)
 	else
-		SupplyAnalyser.window.contentsPanel.supplyGraphBG:addAnchor(AnchorTop, 'separatorLootedItems', AnchorBottom)
+		SupplyAnalyser.window.contentsPanel.graphPanel:addAnchor(AnchorTop, 'separatorLootedItems', AnchorBottom)
 	end
 end
 
 function SupplyAnalyser:setSupplyPerHourGraph(value)
-	SupplyAnalyser.window.contentsPanel.supplyGraphBG:setVisible(value)
 	SupplyAnalyser.window.contentsPanel.graphPanel:setVisible(value)
-	SupplyAnalyser.window.contentsPanel.graphHorizontal:setVisible(value)
 
 	SupplyAnalyser.graphVisible = value
 end
@@ -472,6 +442,7 @@ end
 function SupplyAnalyser:setTarget(value)
 	SupplyAnalyser.target = tonumber(value) or 0
 	SupplyAnalyser.window.contentsPanel.goldTarget:setText(formatMoney(SupplyAnalyser.target, ","))
+	SupplyAnalyser.window.contentsPanel.gauge:setValues(SupplyAnalyser.goldHour, SupplyAnalyser.target)
 end
 
 function SupplyAnalyser:openTargetConfig()
@@ -482,14 +453,14 @@ function SupplyAnalyser:openTargetConfig()
 
 	window.onEnter = function()
 		local value = window.contentPanel.lootTarget:getText()
-		SupplyAnalyser.target = tonumber(value)
+		SupplyAnalyser:setTarget(value)
 		window:hide()
 	end
 	window.contentPanel.lootTarget:setText(tonumber(SupplyAnalyser.target) or '0')
 
 	window.contentPanel.ok.onClick = function()
 		local value = window.contentPanel.lootTarget:getText()
-		SupplyAnalyser.target = tonumber(value)
+		SupplyAnalyser:setTarget(value)
 		window:hide()
 	end
 	window.contentPanel.cancel.onClick = function()

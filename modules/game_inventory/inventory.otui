@@ -41,10 +41,8 @@ ConditionWidget < UIWidget
   $!first:
     margin-left: 2
 
-PhantomMiniWindow
+TibiaSidebarPanel
   id: maininventorypanel
-  draggable: true
-  phantom: false
   height: 160
   &panelHeight: 160
   on: true
@@ -436,6 +434,11 @@ PhantomMiniWindow
         anchors.top: parent.top
         margin-top: 29
         color: #c0c0c0ff
+
+      // shrunk inventory: an object dropped here is equipped or stored by the server
+      TibiaObjectDropArea
+        id: dropArea
+        anchors.fill: parent
 
     TopToggleButton
       id: standPosture

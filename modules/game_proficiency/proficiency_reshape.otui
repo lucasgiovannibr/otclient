@@ -53,6 +53,8 @@ NewMainWindow
     font: Verdana Bold-11px
     color: #c0c0c0
 
+    TibiaRectangleHighlight
+
   ProficiencyButton
     id: replace2
     anchors.top: card2.bottom
@@ -63,6 +65,8 @@ NewMainWindow
     font: Verdana Bold-11px
     color: #c0c0c0
 
+    TibiaRectangleHighlight
+
   ProficiencyButton
     id: replace3
     anchors.top: card3.bottom
@@ -72,6 +76,8 @@ NewMainWindow
     text: Replace
     font: Verdana Bold-11px
     color: #c0c0c0
+
+    TibiaRectangleHighlight
 
   HorizontalSeparator
     id: separatorBottom

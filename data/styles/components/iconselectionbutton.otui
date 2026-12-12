@@ -1,0 +1,30 @@
+// Design system: botao de escolha de icone. Espelha o TibiaIconSelectionButton do client.exe 15.40.
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial: Button checkable de 16x16 com a moldura button-textured-up, ou button-textured-down enquanto
+// pressionado ou marcado, e o icone centralizado e deslocado por iconOffset. Nao tem estado desativado.
+// Uso: `icon-source`, `icon-clip` (obrigatorio: e o tamanho do icone) e `icon-offset` (x y). Para uma folha de
+// icones lado a lado, `setIconCell(indice)`. Sozinho, o clique alterna; num UIRadioGroup, vale um por vez.
+// Entre botoes o oficial usa marginRelated (5). Logica: modules/corelib/ui/uitibiaiconselectionbutton.lua.
+
+TibiaIconSelectionButton < UIButton
+  __class: UITibiaIconSelectionButton
+  size: $icon-selection-button-size
+  padding: 0
+  focusable: false
+  image-source: $icon-selection-button-image-up
+
+  $pressed:
+    image-source: $icon-selection-button-image-down
+  $checked:
+    image-source: $icon-selection-button-image-down
+
+// marca do minimapa: celula da folha oficial de 40 marcas de 11x11 (setIconCell(0 a 39))
+TibiaMinimapMarkSelectionButton < TibiaIconSelectionButton
+  icon-source: /images/game/minimap/markers
+  icon-clip: 0 0 11 11
+
+// tipo do VIP: celula da folha oficial de 11 icones de 12x12 (setIconCell(0 a 10)); a primeira e vazia
+TibiaVipIconSelectionButton < TibiaIconSelectionButton
+  icon-source: /images/game/viplist/icons
+  icon-clip: 0 0 12 12

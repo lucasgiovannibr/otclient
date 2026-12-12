@@ -1,42 +1,5 @@
 // positions measured on the reference, relative to the Cyclopedia contentContainer
 
-// filter button of the Display panel: sunken, with a light border while selected
-MapMarkButton < UICheckBox
-  size: 16 16
-  image-source: /images/ui/1pixel-up-frame
-  image-border: 1
-  change-cursor-image: true
-  cursor: pointer
-  !tooltip: tr('Show or hide this kind of mark')
-
-  $checked:
-    image-source: /images/ui/1pixel-down-frame
-
-  UIWidget
-    id: Icon
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 3
-    margin-left: 3
-    size: 11 11
-    image-source: /images/game/minimap/markers
-    phantom: true
-
-// panel with a title bar and a button that folds it
-MapPanel < TibiaFrame2PixelUpFilledWithCaption
-  clipping: true
-
-  TibiaIconButton
-    id: Fold
-    anchors.top: parent.top
-    anchors.right: parent.right
-    margin-top: 3
-    margin-right: 3
-    size: 12 12
-    source: /images/ui/miniwindow/button-expand-12x12
-    checkable: true
-    @onCheckChange: modules.game_cyclopedia.Cyclopedia.foldMapPanel(self:getParent(), self:isChecked())
-
 MapValueBox < UIWidget
   image-source: /images/ui/backdrop-dark-grey
   image-repeated: true
@@ -98,7 +61,7 @@ UIWidget
         scroll-bar: true
         scroll-bar-step: 40
 
-        MapPanel
+        TibiaPanelWithCaption
           id: DisplayBase
           height: 337
           !text: tr('Display')
@@ -123,45 +86,37 @@ UIWidget
             margin-left: 7
             size: 132 191
 
-            MapMarkButton
+            TibiaIconSelectionButton
               id: npc
               anchors.top: parent.top
               anchors.left: parent.left
               margin-top: 5
               margin-left: 111
+              icon-source: /game_cyclopedia/images/icon-map-npc
+              icon-clip: 0 0 24 24
+              icon-offset: 10 6
+              !tooltip: tr('Show or hide NPCs (only for discovered areas)')
               @onCheckChange: modules.game_cyclopedia.Cyclopedia.onMarkButtonChange(self)
-              @onSetup: |
-                local icon = self:getChildById('Icon')
-                icon:setImageSource('/game_cyclopedia/images/icon-map-npc')
-                icon:setSize({ width = 24, height = 24 })
-                icon:setMarginLeft(0)
-                icon:setMarginTop(-1)
-            MapMarkButton
+            TibiaIconSelectionButton
               id: passage
               anchors.top: parent.top
               anchors.left: parent.left
               margin-top: 26
               margin-left: 111
+              icon-source: /game_cyclopedia/images/icon-map-passage-idle
+              icon-clip: 0 0 16 16
+              !tooltip: tr('Show or hide passages (only for discovered areas)')
               @onCheckChange: modules.game_cyclopedia.Cyclopedia.onMarkButtonChange(self)
-              @onSetup: |
-                local icon = self:getChildById('Icon')
-                icon:setImageSource('/game_cyclopedia/images/icon-map-passage-idle')
-                icon:setSize({ width = 16, height = 16 })
-                icon:setMarginLeft(0)
-                icon:setMarginTop(0)
-            MapMarkButton
+            TibiaIconSelectionButton
               id: house
               anchors.top: parent.top
               anchors.left: parent.left
               margin-top: 47
               margin-left: 111
+              icon-source: /game_cyclopedia/images/icon-map-house
+              icon-clip: 0 0 12 12
+              !tooltip: tr('Show or hide houses')
               @onCheckChange: modules.game_cyclopedia.Cyclopedia.onMarkButtonChange(self)
-              @onSetup: |
-                local icon = self:getChildById('Icon')
-                icon:setImageSource('/game_cyclopedia/images/icon-map-house')
-                icon:setSize({ width = 12, height = 12 })
-                icon:setMarginLeft(2)
-                icon:setMarginTop(2)
 
             CheckBox
               id: ShowAllBox
@@ -238,7 +193,7 @@ UIWidget
               maximum: 100
               value: 0
 
-        MapPanel
+        TibiaPanelWithCaption
           id: NavigationBase
           height: 133
           !text: tr('Navigation')
@@ -274,244 +229,43 @@ UIWidget
             text-align: top
             text: -
 
-          UIWidget
-            id: rosePanel
+          TibiaMinimapRose
+            id: minimapRose
             anchors.top: parent.top
             anchors.left: parent.left
-            size: 43 43
             margin-top: 58
             margin-left: 39
 
-            UIWidget
-              id: ambients
-              anchors.centerIn: parent
-              size: 31 31
-
-              UIWidget
-                id: main
-                image-source: /images/automap/timedisplay_scroll
-                anchors.left: parent.left
-                anchors.top: parent.top
-                image-clip: 100 0 24 31
-                size: 24 31
-                phantom: true
-
-              UIWidget
-                id: secondary
-                image-source: /images/automap/timedisplay_scroll
-                anchors.left: main.right
-                anchors.top: parent.top
-                image-clip: 0 0 7 31
-                size: 7 31
-                phantom: true
-
-
-            UIWidget
-              id: rose
-              anchors.fill: parent
-              image-source: /images/automap/automap_rose
-              image-clip: 0 0 43 43
-              phantom: true
-
-            TibiaImageButton
-              image-source: /images/automap/automap_rose
-              image-clip: 14 0 15 8
-              anchors.left: parent.left
-              anchors.top: parent.top
-              margin-left: 14
-              size: 15 8
-              @onClick: |
-                modules.game_cyclopedia.Cyclopedia.onClickRoseButton('north')
-
-              $hover !disabled:
-                image-clip: 14 0 15 8
-
-              $pressed !disabled:
-                image-clip: 57 0 15 8
-
-            TibiaImageButton
-              image-source: /images/automap/automap_rose
-              image-clip: 28 0 15 15
-              anchors.left: parent.left
-              anchors.top: parent.top
-              margin-left: 28
-              size: 15 15
-              @onClick: |
-                modules.game_cyclopedia.Cyclopedia.onClickRoseButton('north-east')
-
-              $hover !disabled:
-                image-clip: 28 0 15 15
-
-              $pressed !disabled:
-                image-clip: 114 0 15 15
-
-            TibiaImageButton
-              image-source: /images/automap/automap_rose
-              image-clip: 35 14 8 15
-              anchors.left: parent.left
-              anchors.top: parent.top
-              margin-left: 35
-              margin-top: 14
-              size: 8 15
-              @onClick: |
-                modules.game_cyclopedia.Cyclopedia.onClickRoseButton('east')
-
-              $hover !disabled:
-                image-clip: 35 14 8 15
-
-              $pressed !disabled:
-                image-clip: 164 14 8 15  
-
-            TibiaImageButton
-              image-source: /images/automap/automap_rose
-              image-clip: 28 28 15 15
-              anchors.left: parent.left
-              anchors.top: parent.top
-              margin-left: 28
-              margin-top: 28
-              size: 15 15
-              @onClick: |
-                modules.game_cyclopedia.Cyclopedia.onClickRoseButton('south-east')
-
-              $hover !disabled:
-                image-clip: 28 28 15 15
-
-              $pressed !disabled:
-                image-clip: 200 28 15 15
-
-            TibiaImageButton
-              image-source: /images/automap/automap_rose
-              image-clip: 14 35 15 8
-              anchors.left: parent.left
-              anchors.top: parent.top
-              margin-left: 14
-              margin-top: 35
-              size: 15 8
-              @onClick: |
-                modules.game_cyclopedia.Cyclopedia.onClickRoseButton('south')
-
-              $hover !disabled:
-                image-clip: 14 35 15 8
-
-              $pressed !disabled:
-                image-clip: 229 35 15 8
-
-            TibiaImageButton
-              image-source: /images/automap/automap_rose
-              image-clip: 0 28 15 15
-              anchors.left: parent.left
-              anchors.top: parent.top
-              margin-top: 28
-              size: 15 15
-              @onClick: |
-                modules.game_cyclopedia.Cyclopedia.onClickRoseButton('south-west')
-
-              $hover !disabled:
-                image-clip: 0 28 15 15
-
-              $pressed !disabled:
-                image-clip: 258 28 15 15
-
-            TibiaImageButton
-              image-source: /images/automap/automap_rose
-              image-clip: 0 14 8 15
-              anchors.left: parent.left
-              anchors.top: parent.top
-              margin-top: 14
-              size: 8 15
-              @onClick: |
-                modules.game_cyclopedia.Cyclopedia.onClickRoseButton('west')
-
-              $hover !disabled:
-                image-clip: 0 14 8 15
-
-              $pressed !disabled:
-                image-clip: 301 14 8 15
-
-            TibiaImageButton
-              image-source: /images/automap/automap_rose
-              image-clip: 0 0 15 15
-              anchors.left: parent.left
-              anchors.top: parent.top
-              size: 15 15
-              @onClick: |
-                modules.game_cyclopedia.Cyclopedia.onClickRoseButton('north-west')
-
-              $hover !disabled:
-                image-clip: 0 0 15 15
-
-              $pressed !disabled:
-                image-clip: 344 0 15 15
-
-          UIWidget
+          TibiaIconButton
             id: ZoomOutButton
-            anchors.top: parent.top
-            anchors.left: parent.left
-            margin-top: 106
-            margin-left: 39
+            anchors.top: minimapRose.bottom
+            anchors.left: minimapRose.left
+            margin-top: 6
             size: 20 20
-            image-source: /images/automap/automap_buttons
-            image-clip: 0 20 20 20
+            source: /images/automap/automap-button-zoomout
+            !tooltip: tr('Zoom out')
             @onClick: modules.game_cyclopedia.Cyclopedia.setZoom(false)
-            $pressed:
-              image-clip: 20 20 20 20
 
-          UIWidget
+          TibiaIconButton
             id: ZoomInButton
-            anchors.top: parent.top
-            anchors.left: parent.left
-            margin-top: 106
-            margin-left: 62
+            anchors.top: minimapRose.bottom
+            anchors.right: minimapRose.right
+            margin-top: 6
             size: 20 20
-            image-source: /images/automap/automap_buttons
-            image-clip: 0 40 20 20
+            source: /images/automap/automap-button-zoomin
+            !tooltip: tr('Zoom in')
             @onClick: modules.game_cyclopedia.Cyclopedia.setZoom(true)
-            $pressed:
-              image-clip: 20 40 20 20
 
-          UIWidget
-            id: automapLayers
-            anchors.top: parent.top
-            anchors.left: parent.left
-            margin-top: 59
-            margin-left: 87
-            size: 14 67
-            image-source: /images/automap/automap_indicator_maplayers
-            image-clip: 98 0 14 67
-
-          UIWidget
-            anchors.top: parent.top
-            anchors.left: parent.left
-            margin-top: 59
-            margin-left: 104
-            size: 1 67
-            image-source: /images/ui/vertical_line_dark
-
-          UIWidget
-            id: layersMark
-            anchors.left: parent.left
-            anchors.top: automapLayers.top
-            margin-left: 102
-            margin-top: 28
-            image-source: /images/automap/automap_indicator_slider_left
-
-          UIButton
-            anchors.left: automapLayers.left
-            anchors.right: automapLayers.right
-            anchors.top: automapLayers.top
-            anchors.bottom: automapLayers.verticalCenter
-            @onClick: modules.game_cyclopedia.Cyclopedia.upLayer()
-
-          UIButton
-            anchors.left: automapLayers.left
-            anchors.right: automapLayers.right
-            anchors.top: automapLayers.verticalCenter
-            anchors.bottom: automapLayers.bottom
-            @onClick: modules.game_cyclopedia.Cyclopedia.downLayer()
+          TibiaMapLayersSlider
+            id: layersSlider
+            anchors.top: minimapRose.top
+            anchors.left: minimapRose.right
+            margin-left: 6
+            !tooltip: tr('Change layer')
 
         // opens when a subarea is clicked on the map. The server sends no progress, donation
         // or point of interest data
-        MapPanel
+        TibiaPanelWithCaption
           id: SubareaBase
           visible: false
           height: 236
@@ -644,52 +398,3 @@ UIWidget
       zoom: 1
       min-zoom: -1
       max-zoom: 5
-
-MapLayerSelector < UIWidget
-  UIWidget
-    id: layersPanel
-    size: 20 68
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    margin-right: 7
-
-    UIWidget
-      id: automapLayers
-      image-source: /images/automap/automap_indicator_maplayers
-      anchors.left: parent.left
-      anchors.bottom: parent.bottom
-      image-clip: 98 0 14 67
-      size: 14 67
-
-    UIWidget
-      image-source: /images/ui/vertical_line_dark
-      margin-left: 2
-      margin-top: 4
-      margin-bottom: 4
-      anchors.left: automapLayers.right
-      anchors.top: parent.top
-      anchors.bottom: parent.bottom
-      width: 1
-
-    UIWidget
-      id: layersMark
-      anchors.left: prev.right
-      anchors.top: automapLayers.top
-      image-source: /images/automap/automap_indicator_slider_left
-      margin-top: 28
-
-    TibiaImageButton
-      image-source: /images/automap/automap_phantom
-      anchors.left: automapLayers.left
-      anchors.right: automapLayers.right
-      anchors.top: automapLayers.top
-      anchors.bottom: automapLayers.verticalCenter
-      @onClick: modules.game_cyclopedia.Cyclopedia.upLayer()
-
-    TibiaImageButton
-      image-source: /images/automap/automap_phantom
-      anchors.left: automapLayers.left
-      anchors.right: automapLayers.right
-      anchors.top: automapLayers.verticalCenter
-      anchors.bottom: automapLayers.bottom
-      @onClick: modules.game_cyclopedia.Cyclopedia.downLayer()

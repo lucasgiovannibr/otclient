@@ -78,54 +78,7 @@ ReshapeDialog < NewMainWindow
     $pressed:
       text-offset: 1 2
 
-  // golden frame of the default button: official rectangle-highlight.png (same kind of frame as the action bar slots)
-  UIWidget
-    anchors.fill: replace
-    margin: -2
-    border-width: 1
-    border-color: #2c2a24
-    phantom: true
-
-  // image-border would repeat the 108px edges (seam in the gradient): four stretched strips instead
-  UIWidget
-    anchors.left: replace.left
-    anchors.right: replace.right
-    anchors.bottom: replace.top
-    margin-left: -1
-    margin-right: -1
-    height: 1
-    image-source: /images/ui/rectangle-highlight
-    image-clip: 0 0 108 1
-    phantom: true
-
-  UIWidget
-    anchors.left: replace.left
-    anchors.right: replace.right
-    anchors.top: replace.bottom
-    margin-left: -1
-    margin-right: -1
-    height: 1
-    image-source: /images/ui/rectangle-highlight
-    image-clip: 0 21 108 1
-    phantom: true
-
-  UIWidget
-    anchors.top: replace.top
-    anchors.bottom: replace.bottom
-    anchors.right: replace.left
-    width: 1
-    image-source: /images/ui/rectangle-highlight
-    image-clip: 0 1 1 20
-    phantom: true
-
-  UIWidget
-    anchors.top: replace.top
-    anchors.bottom: replace.bottom
-    anchors.left: replace.right
-    width: 1
-    image-source: /images/ui/rectangle-highlight
-    image-clip: 107 1 1 20
-    phantom: true
+    TibiaRectangleHighlight
 
 AtelierMod < UIButton
   size: 50 50

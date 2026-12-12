@@ -433,12 +433,13 @@ function controllerNpcTrader:sliderArrowValue(value, plus, shift, ctrl)
     return newValue
 end
 
-function controllerNpcTrader:stepAmountSlider(plus)
+-- modifiers: the keys of the click, 0 in the repetitions of a held arrow (g_mouse.bindAutoRepeat)
+function controllerNpcTrader:stepAmountSlider(plus, modifiers)
     if not self.selectedItem then
         return
     end
-    self:updateAmount(self:sliderArrowValue(self.amount or 0, plus, g_keyboard.isShiftPressed(),
-        g_keyboard.isCtrlPressed()))
+    self:updateAmount(self:sliderArrowValue(self.amount or 0, plus,
+        bit.band(modifiers or 0, KeyboardShiftModifier) ~= 0, bit.band(modifiers or 0, KeyboardCtrlModifier) ~= 0))
 end
 
 -- the arrows and the wheel of the scroll bar follow the official slider, not one position per click
@@ -447,11 +448,11 @@ function controllerNpcTrader:hookAmountSlider(scroll)
         return
     end
     scroll.npcSliderHooked = true
-    scroll.onDecrement = function()
-        controllerNpcTrader:stepAmountSlider(false)
+    scroll.onDecrement = function(_, modifiers)
+        controllerNpcTrader:stepAmountSlider(false, modifiers)
     end
-    scroll.onIncrement = function()
-        controllerNpcTrader:stepAmountSlider(true)
+    scroll.onIncrement = function(_, modifiers)
+        controllerNpcTrader:stepAmountSlider(true, modifiers)
     end
     scroll.onMouseWheel = function(widget, mousePos, mouseWheel)
         local maxAmount = controllerNpcTrader.maxTradeAmount or 0
@@ -757,38 +758,16 @@ end
 -- 0 (TibiaStyle.noTutorialMarker). The official client only sets it from its built-in tutorial (a
 -- recorded session with TGameActionAddGUITutorialMarker); no server packet does, so nothing calls
 -- setOkButtonTutorialMarker yet: it is here for a tutorial of ours.
--- Look (TutorialOverlayTemplate): 2 px #00FF00 border 10 px outside the button, blinking (opacity to 0
--- in 500 ms, back to 1 in 500 ms). The official corners have radius 5: the engine has no border radius,
--- so they are square here.
-local TUTORIAL_MARKER_MARGIN = 10
-local TUTORIAL_MARKER_BLINK = 500
-local TUTORIAL_MARKER_STEP = 40
-
 function controllerNpcTrader:setOkButtonTutorialMarker(markerId)
     self.okButtonTutorialMarker = tonumber(markerId) or 0
     self:updateOkButtonTutorialMarker()
 end
 
 function controllerNpcTrader:removeOkButtonTutorialMarker()
-    if self.tutorialMarkerEvent then
-        removeEvent(self.tutorialMarkerEvent)
-        self.tutorialMarkerEvent = nil
-    end
     if self.tutorialMarkerWidget and not self.tutorialMarkerWidget:isDestroyed() then
         self.tutorialMarkerWidget:destroy()
     end
     self.tutorialMarkerWidget = nil
-end
-
-function controllerNpcTrader:placeOkButtonTutorialMarker()
-    local marker = self.tutorialMarkerWidget
-    local button = self:findWidget("#toggleButton")
-    if not marker or marker:isDestroyed() or not button then
-        return
-    end
-    local r = button:getRect()
-    local m = TUTORIAL_MARKER_MARGIN
-    marker:setRect({ x = r.x - m, y = r.y - m, width = r.width + 2 * m, height = r.height + 2 * m })
 end
 
 function controllerNpcTrader:updateOkButtonTutorialMarker()
@@ -800,33 +779,10 @@ function controllerNpcTrader:updateOkButtonTutorialMarker()
         return
     end
     if not self.tutorialMarkerWidget or self.tutorialMarkerWidget:isDestroyed() then
-        local marker = g_ui.createWidget('UIWidget', self.ui)
-        marker:setId('okButtonTutorialMarker')
-        marker:setPhantom(true)
-        marker:setBorderWidth(2)
-        marker:setBorderColor('#00ff00')
-        self.tutorialMarkerWidget = marker
-        if not button.npcTutorialMarkerBound then
-            button.npcTutorialMarkerBound = true
-            connect(button, { onGeometryChange = function() self:placeOkButtonTutorialMarker() end })
-        end
+        self.tutorialMarkerWidget = g_ui.createWidget('TibiaTutorialMarker', self.ui)
+        self.tutorialMarkerWidget:setId('okButtonTutorialMarker')
     end
-    self.tutorialMarkerWidget:raise()
-    self:placeOkButtonTutorialMarker()
-    if not self.tutorialMarkerEvent then
-        local start = g_clock.millis()
-        self.tutorialMarkerEvent = cycleEvent(function()
-            local marker = self.tutorialMarkerWidget
-            if not marker or marker:isDestroyed() then
-                self:removeOkButtonTutorialMarker()
-                return
-            end
-            local t = (g_clock.millis() - start) % (2 * TUTORIAL_MARKER_BLINK)
-            local opacity = t < TUTORIAL_MARKER_BLINK and 1 - t / TUTORIAL_MARKER_BLINK
-                or (t - TUTORIAL_MARKER_BLINK) / TUTORIAL_MARKER_BLINK
-            marker:setOpacity(opacity)
-        end, TUTORIAL_MARKER_STEP)
-    end
+    self.tutorialMarkerWidget:setTarget(button)
 end
 
 function controllerNpcTrader:getPlayerMoney()

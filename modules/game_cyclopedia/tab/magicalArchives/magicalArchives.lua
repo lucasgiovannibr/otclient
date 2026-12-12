@@ -6,7 +6,14 @@ local VOCATION_ICONS = { { id = 4, x = 0, name = 'Knight' }, { id = 3, x = 9, na
     { id = 1, x = 18, name = 'Sorcerer' }, { id = 2, x = 27, name = 'Druid' }, { id = 9, x = 36, name = 'Monk' } }
 local BASE_VOCATION = { [5] = 1, [6] = 2, [7] = 3, [8] = 4, [10] = 9 }
 
-local filter = { vocation = 0, learnt = false, search = '' }
+-- official filter (QML 0x192bcf0): every check box is one property of the list; "All ..." drives its group
+local FILTER_VOCATIONS = { druid = 2, knight = 4, paladin = 3, sorcerer = 1, monk = 9 }
+local FILTER_GROUPS = { attack = 1, healing = 2, support = 3 }
+local FILTER_CLOSE_MS = 400 -- official delayedCloseTimer: the panel closes this long after the mouse leaves it
+local FILTER_POLL_MS = 100
+
+local filter = { search = '' }
+local filterCloseEvent = nil
 local selected = nil
 local pendingSpell = nil
 
@@ -44,6 +51,44 @@ function MagicalArchive.matchesSearch(name, info, searchText)
     end
     local needle = searchText:lower()
     return name:lower():find(needle, 1, true) ~= nil or (info.words or ''):lower():find(needle, 1, true) ~= nil
+end
+
+local function matchesAny(options, filter, test)
+    for option, id in pairs(options) do
+        if filter[option] and test(id) then
+            return true
+        end
+    end
+    return false
+end
+
+-- ASSUMED(15.40): how the options combine is C++ in the client.exe and was not read: one option of each block
+-- is enough, and every block has to match
+function MagicalArchive.matchesFilter(name, info, filter, player)
+    local vocation = player and BASE_VOCATION[translateVocation(player:getVocation())] or 0
+    if filter.currentVocation and not MagicalArchive.matchesVocation(info, vocation) then
+        return false
+    end
+    if filter.currentLevel and player and player:getLevel() < (info.level or 0) then
+        return false
+    end
+    if filter.learnt and not Spells.canCast(info, player) then
+        return false
+    end
+    if not matchesAny(FILTER_VOCATIONS, filter, function(id) return MagicalArchive.matchesVocation(info, id) end) then
+        return false
+    end
+    -- for a rune, the group of the rune itself, as the header of the page shows
+    local group = Spells.getUsageInfo(info).group
+    if not matchesAny(FILTER_GROUPS, filter, function(id)
+        return group == id or type(group) == 'table' and group[id] ~= nil
+    end) then
+        return false
+    end
+    if not filter[info.premium and 'premium' or 'free'] then
+        return false
+    end
+    return filter[Spells.isRuneName(name) and 'rune' or 'instant'] == true
 end
 
 local function setShown(widgetId, visible)
@@ -198,8 +243,8 @@ local function rebuildList()
     for _, name in ipairs(MagicalArchive.buildSpellNames(SpellInfo[PROFILE])) do
         local info = SpellInfo[PROFILE][name]
         local learnt = Spells.canCast(info, player)
-        if MagicalArchive.matchesVocation(info, filter.vocation) and
-            MagicalArchive.matchesSearch(name, info, filter.search) and (learnt or not filter.learnt) then
+        if MagicalArchive.matchesFilter(name, info, filter, player) and
+            MagicalArchive.matchesSearch(name, info, filter.search) then
             local row = g_ui.createWidget('ArchiveSpellRow', list)
             row:setId(name)
             local icon = row:getChildById('icon')
@@ -223,26 +268,81 @@ local function rebuildList()
     end
 end
 
-local function showFilterMenu(button)
-    local menu = g_ui.createWidget('PopupMenu')
-    menu:setGameMenu(true)
-    local vocations = { { 0, 'All Vocations' }, { 4, 'Knight' }, { 3, 'Paladin' }, { 1, 'Sorcerer' },
-        { 2, 'Druid' }, { 9, 'Monk' } }
-    for _, vocation in ipairs(vocations) do
-        menu:addCheckBox(tr(vocation[2]), filter.vocation == vocation[1], function()
-            filter.vocation = vocation[1]
-            rebuildList()
-            menu:destroy()
-        end)
+local function allOn(options)
+    for option in pairs(options) do
+        if not filter[option] then
+            return false
+        end
     end
-    menu:addSeparator()
-    menu:addCheckBox(tr('Only learnt spells'), filter.learnt, function(_, checked)
-        filter.learnt = checked
-        rebuildList()
-        menu:destroy()
-    end)
-    local position = button:getPosition()
-    menu:display({ x = position.x, y = position.y + button:getHeight() })
+    return true
+end
+
+local function refreshFilterBoxes()
+    local boxes = UI:recursiveGetChildById('filterOptions')
+    boxes.refreshing = true
+    for _, box in ipairs(boxes:getChildren()) do
+        local id = box:getId()
+        if id == 'allVocations' then
+            box:setChecked(allOn(FILTER_VOCATIONS))
+        elseif id == 'allGroups' then
+            box:setChecked(allOn(FILTER_GROUPS))
+        elseif filter[id] ~= nil then
+            box:setChecked(filter[id])
+        end
+    end
+    boxes.refreshing = false
+end
+
+local function onFilterBox(box, checked)
+    if box:getParent().refreshing then
+        return
+    end
+    local id = box:getId()
+    local group = id == 'allVocations' and FILTER_VOCATIONS or id == 'allGroups' and FILTER_GROUPS
+    if group then
+        for option in pairs(group) do
+            filter[option] = checked
+        end
+    else
+        filter[id] = checked
+    end
+    refreshFilterBoxes()
+    rebuildList()
+end
+
+-- closes the open filter once the mouse has been out of it for FILTER_CLOSE_MS
+local function watchFilter(panel, outside)
+    filterCloseEvent = scheduleEvent(function()
+        filterCloseEvent = nil
+        if panel:isDestroyed() or not panel:isExpanded() then
+            return
+        end
+        outside = panel:containsPoint(g_window.getMousePosition()) and 0 or outside + FILTER_POLL_MS
+        if outside >= FILTER_CLOSE_MS then
+            panel:setExpanded(false)
+        else
+            watchFilter(panel, outside)
+        end
+    end, FILTER_POLL_MS)
+end
+
+local function setupFilter()
+    local panel = UI:recursiveGetChildById('filterPanel')
+    panel.onExpandedChange = function(_, expanded)
+        setShown('listFrame', not expanded)
+        setShown('search', not expanded)
+        removeEvent(filterCloseEvent)
+        filterCloseEvent = nil
+        if expanded then
+            watchFilter(panel, 0)
+        end
+    end
+    refreshFilterBoxes()
+    for _, box in ipairs(UI:recursiveGetChildById('filterOptions'):getChildren()) do
+        if box:getId():len() > 0 and box:getClassName() == 'UICheckBox' then
+            box.onCheckChange = onFilterBox
+        end
+    end
 end
 
 function showMagicalArchives()
@@ -256,21 +356,23 @@ function showMagicalArchives()
     -- the list starts with the spells of the character's vocation
     local player = g_game.getLocalPlayer()
     local vocation = player and translateVocation(player:getVocation()) or 0
-    filter.vocation = BASE_VOCATION[vocation] or 0
-    filter.learnt = false
-    filter.search = ''
+    -- ASSUMED(15.40): initial state of the boxes; the official one comes from the C++ model
+    filter = { search = '', currentVocation = vocation ~= 0, currentLevel = false, learnt = false, premium = true,
+        free = true, rune = true, instant = true }
+    for _, options in ipairs({ FILTER_VOCATIONS, FILTER_GROUPS }) do
+        for option in pairs(options) do
+            filter[option] = true
+        end
+    end
     selected = pendingSpell
     pendingSpell = nil
     -- a spell of another vocation (opened from the Spell List) is only listed with every vocation
     local pendingInfo = selected and SpellInfo[PROFILE][selected]
-    if pendingInfo and not MagicalArchive.matchesVocation(pendingInfo, filter.vocation) then
-        filter.vocation = 0
+    if pendingInfo and not MagicalArchive.matchesFilter(selected, pendingInfo, filter, player) then
+        filter.currentVocation = false
     end
 
-    local filterButton = UI:recursiveGetChildById('filterButton')
-    filterButton.onClick = function()
-        showFilterMenu(filterButton)
-    end
+    setupFilter()
     local search = UI:recursiveGetChildById('search')
     search.onTextChange = function(_, text)
         filter.search = text

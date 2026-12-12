@@ -83,7 +83,7 @@ function extendedView(extendedView)
         end
         healthManaController.ui:setVisible(isStatusBarsShown())
     end
-    healthManaController.ui.moveOnlyToMain = not extendedView
+    healthManaController.ui:setFreeMoving(extendedView)
 end
 
 function toggle()

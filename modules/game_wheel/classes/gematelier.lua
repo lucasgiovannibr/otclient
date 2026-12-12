@@ -323,8 +323,8 @@ end
 local function startReshapeShine(dialog)
     stopReshapeShine()
     local button = dialog:getChildById('replace')
-    -- the golden strips sit on the outermost pixel of the button (an anchored edge shares the pixel it is anchored to)
-    local w, h = button:getWidth(), button:getHeight()
+    -- the golden frame (TibiaRectangleHighlight) is 1 px outside the button
+    local w, h = button:getWidth() + 2, button:getHeight() + 2
     local perimeter = 2 * (w + h) - 4
     -- pixel of the frame at a distance p along it, clockwise from the top left corner
     local function pixelAt(p)
@@ -359,8 +359,8 @@ local function startReshapeShine(dialog)
         local head = math.floor(((g_clock.millis() - started) % LIGHT_LAP_MS) / LIGHT_LAP_MS * perimeter)
         for i, dot in ipairs(dots) do
             local x, y = pixelAt(head - (i - 1))
-            dot:setMarginLeft(x)
-            dot:setMarginTop(y)
+            dot:setMarginLeft(x - 1)
+            dot:setMarginTop(y - 1)
         end
         reshapeShineEvent = scheduleEvent(step, LIGHT_STEP_MS)
     end

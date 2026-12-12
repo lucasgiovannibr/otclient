@@ -2,10 +2,6 @@
 ItemsText < TibiaText
   text-auto-resize: true
 
-// framed list background
-ItemsFrame < TibiaFrame1PixelDown
-  background-color: #404040
-
 // official filter buttons (Level, Voc., 1H, 2H): TibiaButton checkable, the click toggles it
 ItemsFilterButton < CheckBoxButton
 

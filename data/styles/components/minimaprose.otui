@@ -1,0 +1,37 @@
+// Design system: rosa dos ventos do mapa. Espelha o TibiaMinimapRose.qml do client.exe 15.40.
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial: uma Image de 43x43 (automap-rose-<direcao>, idle no resto) que acende a direcao enquanto o MOUSE ESTA EM
+// CIMA; atras dela a faixa do ceu (timedisplay-scroll, 124x31, repetida) na posicao da hora do jogo, e na frente o
+// vidro (timedisplay-glass). Uma area de clique so: a direcao sai da posicao do mouse. O centro e 0,0.
+// Uso: `rose.onRoseClick = function(rose, offsetX, offsetY) ... end` (-1, 0 ou 1; 0,0 = centralizar).
+// A hora chega sozinha a todas as rosas: UITibiaMinimapRose.setWorldTime. Logica: modules/corelib/ui/uitibiaminimaprose.lua.
+
+TibiaMinimapRoseLayer < UIWidget
+  phantom: true
+  focusable: false
+
+TibiaMinimapRose < UIWidget
+  __class: UITibiaMinimapRose
+  size: $minimap-rose-size
+  focusable: false
+  !tooltip: tr('Scroll minimap (Alt+Cursor)')
+
+  // as duas copias da faixa: o Lua recorta a parte de cada uma que cai nos 43 px
+  TibiaMinimapRoseLayer
+    id: sky
+    image-source: /images/automap/timedisplay-scroll
+
+  TibiaMinimapRoseLayer
+    id: skyWrapped
+    image-source: /images/automap/timedisplay-scroll
+
+  TibiaMinimapRoseLayer
+    id: frame
+    anchors.fill: parent
+    image-source: /images/automap/automap-rose-idle
+
+  TibiaMinimapRoseLayer
+    id: glass
+    anchors.fill: parent
+    image-source: /images/automap/timedisplay-glass

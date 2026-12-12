@@ -1,0 +1,45 @@
+// Design system: escolha de data. Espelha o TibiaDatePicker do client.exe 15.40 (saida e transferencia de casa).
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Logica em modules/corelib/ui/uitibiadatepicker.lua, que tambem poe as partes lado a lado e calcula a largura.
+//
+// Oficial: RowLayout de espaco marginNarrow com ano (70), "-", mes (50), "-" e dia (50), tres TibiaComboBox.
+
+TibiaDatePickerDash < UILabel
+  font: $font-default
+  color: $text-dialog
+  anchors.left: parent.left
+  anchors.verticalCenter: parent.verticalCenter
+  text: -
+  phantom: true
+
+TibiaDatePicker < UIWidget
+  __class: UITibiaDatePicker
+  height: $combobox-height
+
+  TibiaComboBox
+    id: yearPicker
+    anchors.top: parent.top
+    anchors.left: parent.left
+    width: 70
+
+  TibiaDatePickerDash
+    id: yearDash
+
+  TibiaComboBox
+    id: monthPicker
+    anchors.top: parent.top
+    anchors.left: parent.left
+    width: 50
+
+  TibiaDatePickerDash
+    id: monthDash
+
+  // 31 dias passam dos 400 px da lista oficial: com barra
+  TibiaComboBox
+    id: dayPicker
+    anchors.top: parent.top
+    anchors.left: parent.left
+    width: 50
+    menu-scroll: true
+    menu-height: 400
+    menu-scroll-step: 17

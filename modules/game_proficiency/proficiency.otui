@@ -1,48 +1,3 @@
-MiniStar < UIWidget
-  id: miniStar
-  size: 5 5
-  image-source: /modules/game_proficiency/images/icon-star-tiny-silver
-  image-clip: 0 0 5 5
-
-ItemBox < UIButton
-  size: 34 34
-  image-source: /images/ui/item
-  change-cursor-image: true
-  cursor: pointer
-  border-width: 0
-  tooltip-delayed: true
-  focusable: true
-
-  // the white border follows the selected weapon, not the keyboard focus (lost on the next click)
-  $on:
-    border-width: 1
-    border-color: #ffffff
-
-  UIItem
-    id: item
-    size: 32 32
-    anchors.top: parent.top
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 1
-    virtual: true
-    show-count: false
-    draggable: false
-    phantom: true
-
-  UIWidget
-    id: starsBackground
-    height: 6
-    anchors.bottom: parent.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-left: 1
-    margin-right: 1
-    margin-bottom: 1
-    phantom: true
-    layout:
-      type: horizontalBox
-      spacing: 0
-
 StarWidget < UIWidget
   id: starWidget
   size: 108 20
@@ -65,107 +20,6 @@ StarWidget < UIWidget
     anchors.verticalCenter: parent.verticalCenter
     image-source: /images/icons/icon-star-dark
 
-BonusIcon < UIWidget
-  id: bonusIcon
-  size: 80 80
-
-  UIWidget
-    size: 80 80
-    id: highlight
-    visible: false
-    phantom: true
-    image-source: /modules/game_proficiency/images/backdrop_weaponmastery_highlight
-    anchors.horizontalCenter: parent.horizontalCenter
-    anchors.verticalCenter: parent.verticalCenter
-
-  UIWidget
-    size: 80 80
-    id: manipulateHighlight
-    visible: false
-    phantom: true
-    image-source: /modules/game_proficiency/images/backdrop_weaponmastery_manipulate_highlight
-    image-clip: 0 0 40 40
-    anchors.horizontalCenter: parent.horizontalCenter
-    anchors.verticalCenter: parent.verticalCenter
-
-  UIWidget
-    id: border
-    size: 76 76
-    phantom: true
-    anchors.horizontalCenter: parent.horizontalCenter
-    anchors.verticalCenter: parent.verticalCenter
-    image-source: /modules/game_proficiency/images/border-weaponmasterytreeicons-inactive
-
-  UIWidget
-    id: icon
-    size: 64 64
-    anchors.horizontalCenter: parent.horizontalCenter
-    anchors.verticalCenter: parent.verticalCenter
-    image-source: /modules/game_proficiency/images/icons-0
-    image-clip: 0 0 64 64
-    phantom: true
-
-  UIWidget
-    id: icon-grey
-    size: 64 64
-    anchors.horizontalCenter: parent.horizontalCenter
-    anchors.verticalCenter: parent.verticalCenter
-    image-source: /modules/game_proficiency/images/icons-0
-    image-clip: 0 64 64 64
-    phantom: true
-
-  UIWidget
-    id: iconPerks
-    size: 32 32
-    anchors.top: icon.top
-    anchors.right: icon.right
-    margin-top: -16
-    margin-right: -16
-    visible: false
-    phantom: true
-    image-source: /modules/game_proficiency/images/augment-icons
-    image-clip: 0 0 32 32
-
-  UIWidget
-    id: iconPerks-grey
-    size: 32 32
-    anchors.top: icon.top
-    anchors.right: icon.right
-    margin-top: -16
-    margin-right: -16
-    visible: false
-    phantom: true
-    image-source: /modules/game_proficiency/images/augment-icons
-    image-clip: 0 32 32 32
-
-  UIWidget
-    id: shapedRank
-    size: 16 16
-    anchors.bottom: icon.bottom
-    anchors.left: icon.left
-    margin-left: -6
-    margin-bottom: -4
-    visible: false
-    phantom: true
-    image-source: /modules/game_proficiency/images/backdrop_manipulation_rank
-
-    Label
-      id: value
-      anchors.fill: parent
-      text-align: center
-      font: Verdana Bold-11px
-      color: #ffffff
-      phantom: true
-
-  UIWidget
-    id: locked-perk
-    size: 18 28
-    anchors.bottom: border.bottom
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-bottom: -8
-    visible: false
-    image-source: /modules/game_proficiency/images/big-icon-lock-grey
-
 BonusSelectPanel < UIWidget
   id: bonusSelectPanel
   size: 108 354
@@ -179,57 +33,57 @@ BonusSelectPanel < UIWidget
     percent: 0
     visible: false
 
+  // each perk is centred in an equal share of the column, as the ListView of the official client
   Panel
     id: oneBonusIconPanel
     anchors.fill: parent
     visible: false
 
-    BonusIcon
+    TibiaProficiencyPerk
       id: bonusIcon0
+      anchors.top: parent.top
       anchors.horizontalCenter: parent.horizontalCenter
-      anchors.verticalCenter: parent.verticalCenter
+      margin-top: 129
 
   Panel
     id: twoBonusIconPanel
     anchors.fill: parent
     visible: false
 
-    BonusIcon
+    TibiaProficiencyPerk
       id: bonusIcon0
       anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 49
-      margin-left: 14
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-top: 41
 
-    BonusIcon
+    TibiaProficiencyPerk
       id: bonusIcon1
-      anchors.bottom: parent.bottom
-      anchors.left: bonusIcon0.left
-      margin-bottom: 49
+      anchors.top: parent.top
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-top: 217
 
   Panel
     id: threeBonusIconPanel
     anchors.fill: parent
     visible: false
 
-    BonusIcon
+    TibiaProficiencyPerk
       id: bonusIcon0
       anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 20
-      margin-left: 14
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-top: 12
 
-    BonusIcon
+    TibiaProficiencyPerk
       id: bonusIcon1
-      anchors.top: bonusIcon0.bottom
-      anchors.left: bonusIcon0.left
-      margin-top: 38
+      anchors.top: parent.top
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-top: 129
 
-    BonusIcon
+    TibiaProficiencyPerk
       id: bonusIcon2
-      anchors.top: bonusIcon1.bottom
-      anchors.left: bonusIcon1.left
-      margin-top: 39
+      anchors.top: parent.top
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-top: 246
 
 BonusDetailPanel < UIWidget
   id: bonusDetailPanel
@@ -247,7 +101,7 @@ BonusDetailPanel < UIWidget
     text-align: topleft
     text-wrap: true
     tooltip-delayed: true
-    image-source: /modules/game_proficiency/images/icon-lock-grey
+    image-source: /images/ui/icon-lock-grey
     image-rect: 0 0 9 14
     image-offset: 45 30
 
@@ -297,69 +151,25 @@ ProficiencyField < UIWidget
 
 ProficiencyHelp < TibiaGuiHelp
 
-// Card of a shaped perk (Shape and Reshape dialogs), as the official 15.40 client: titled card, gold framed icon
-// (the 38px official frame at 2x) with the octagonal rank badge, and the effect in a sunken dark box.
-// Measured on the official Reshape print: frame 76px, 33px under the card top; badge 32px, 10px left of the frame and
-// 11px below it; description box 7px from the sides, 19px under the frame.
+// Card of a shaped perk (Shape and Reshape dialogs), as the official 15.40 client (WeaponProficiencyPerkCard): titled
+// card, TibiaProficiencyPerk with its rank and the effect in a sunken dark box.
+// Measured on the official Reshape print: frame 33px under the card top; description 7px from the sides, 19px under it.
 ProficiencyPerkCard < TitledBox
   size: 200 298
 
-  UIWidget
-    id: frame
-    size: 76 76
+  TibiaProficiencyPerk
+    id: perk
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 33
-    image-source: /modules/game_proficiency/images/border-weaponmasterytreeicons-active
-    image-smooth: false
-    phantom: true
-
-  UIWidget
-    id: icon
-    size: 64 64
-    anchors.centerIn: frame
-    image-source: /modules/game_proficiency/images/icons-0
-    image-clip: 0 0 64 64
-    phantom: true
-
-  UIWidget
-    id: augment
-    size: 32 32
-    anchors.top: icon.top
-    anchors.right: icon.right
-    margin-top: -16
-    margin-right: -16
-    visible: false
-    phantom: true
-    image-source: /modules/game_proficiency/images/augment-icons
-    image-clip: 0 0 32 32
-
-  UIWidget
-    id: rank
-    size: 32 32
-    anchors.bottom: frame.bottom
-    anchors.left: frame.left
-    margin-left: -10
-    margin-bottom: -11
-    image-source: /modules/game_proficiency/images/backdrop_manipulation_rank
-    image-smooth: false
-    phantom: true
-
-    Label
-      id: value
-      anchors.fill: parent
-      text-align: center
-      font: Verdana Bold-11px
-      color: #f4f4f4
-      phantom: true
+    margin-top: 23
 
   SunkenBox
     id: description
-    anchors.top: frame.bottom
+    anchors.top: perk.bottom
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.bottom: parent.bottom
-    margin: 19 7 6 7
+    margin: 9 7 6 7
     background-color: #363636
     text-offset: 7 5
     text-wrap: true
@@ -511,7 +321,7 @@ MainWindow
         id: levelButton
         anchors.top: parent.top
         anchors.left: parent.left
-        margin-top: 223
+        margin-top: 224
         margin-left: 15
         size: 47 20
         text: Level
@@ -521,7 +331,7 @@ MainWindow
         id: vocButton
         anchors.top: parent.top
         anchors.left: parent.left
-        margin-top: 223
+        margin-top: 224
         margin-left: 67
         size: 47 20
         text: Voc.
@@ -531,7 +341,7 @@ MainWindow
         id: oneButton
         anchors.top: parent.top
         anchors.left: parent.left
-        margin-top: 223
+        margin-top: 224
         margin-left: 119
         size: 46 20
         text: 1H
@@ -541,7 +351,7 @@ MainWindow
         id: twoButton
         anchors.top: parent.top
         anchors.left: parent.left
-        margin-top: 223
+        margin-top: 224
         margin-left: 170
         size: 47 20
         text: 2H
@@ -551,7 +361,7 @@ MainWindow
         id: classFilter
         anchors.top: parent.top
         anchors.left: parent.left
-        margin-top: 248
+        margin-top: 249
         margin-left: 15
         size: 202 20
 
@@ -559,7 +369,7 @@ MainWindow
         id: searchText
         anchors.top: parent.top
         anchors.left: parent.left
-        margin-top: 273
+        margin-top: 274
         margin-left: 15
         size: 202 20
         focusable: true
@@ -571,32 +381,20 @@ MainWindow
         id: clearSearchButton
         anchors.top: parent.top
         anchors.left: parent.left
-        margin-top: 274
+        margin-top: 275
         margin-left: 198
         size: 18 18
         source: /images/ui/buttons/button-clear-20x20
         tooltip-delayed: true
         tooltip: Clear all text from the search field.
 
-      TextList
+      TibiaItemSelectionGrid
         id: itemList
         anchors.top: parent.top
         anchors.left: parent.left
         margin-top: 299
         margin-left: 15
-        size: 202 219
-        background-color: #404040
-        vertical-scrollbar: itemListScroll
-        scroll-bar: true
-        scroll-bar-step: 37
-        keep-scroll-range: true
-        padding-top: 3
-        padding-left: 3
-        layout:
-          type: grid
-          cell-size: 34 34
-          cell-spacing: 3
-          num-columns: 5
+        size: 202 220
 
       Panel
         id: starsPanelBackground

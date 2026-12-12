@@ -18,12 +18,12 @@ function UISpinBox.create()
 end
 
 function UISpinBox:onSetup()
-    g_mouse.bindAutoPress(self:getChildById('up'), function()
+    g_mouse.bindAutoRepeat(self:getChildById('up'), function()
         self:upSpin()
-    end, 300)
-    g_mouse.bindAutoPress(self:getChildById('down'), function()
+    end, true)
+    g_mouse.bindAutoRepeat(self:getChildById('down'), function()
         self:downSpin()
-    end, 300)
+    end, true)
     -- TibiaSpinBox (data/styles/components/spinbox.otui): ir ao minimo e ao maximo
     local first = self:getChildById('first')
     if first then

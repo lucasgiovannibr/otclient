@@ -1,0 +1,73 @@
+// Design system: grade de escolher itens. Espelha o TibiaItemSelectionGrid.qml do client.exe 15.40 (Forge e Proficiency).
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial: a caixa do TibiaSunkenRectangle (moldura e fundo tableViewBackgroundColor), barra sempre visivel e ContainerSlots de 34 em passo
+// de 37 (containerSlotsMargin 3). O item escolhido leva uma borda branca de 1 px por FORA do slot (36x36).
+// Largura = colunas * 37 + 17; altura = floor(linhas * 37) + 5 (padrao 4 x 2.1 = 165x82; a Proficiency usa 5 = 202).
+// Uso: `grid:setItems({ { id, tier, key, countText, tooltip, proficiencyLevel, mastery } })`, `grid:setSelectedKey(key)`,
+// `grid.onItemClick = function(grid, entry) ... end`. No HTML: `*items`, `*selected-key`, `*item-click`.
+// Logica: modules/corelib/ui/uitibiaitemselectiongrid.lua.
+
+TibiaItemSelectionStar < UIWidget
+  size: 5 5
+  phantom: true
+  focusable: false
+  image-source: /images/icons/icon-star-tiny-silver
+
+// 36x36: o slot de 34 mais o contorno de quem esta escolhido
+TibiaItemSelectionSlot < UIWidget
+  phantom: true
+  focusable: false
+  border-color: white
+
+  $on:
+    border-width: 1
+
+  $!on:
+    border-width: 0
+
+  UIWidget
+    id: slot
+    anchors.fill: parent
+    margin: 1
+    focusable: false
+    change-cursor-image: true
+    tooltip-delayed: true
+
+    Item
+      id: item
+      anchors.fill: parent
+      virtual: true
+      show-count: false
+      draggable: false
+      phantom: true
+      focusable: false
+
+    UILabel
+      id: count
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      margin-right: 1
+      margin-bottom: 1
+      text-auto-resize: true
+      font: verdana-11px-rounded
+      color: $text-inventory-overlay
+      phantom: true
+
+TibiaItemSelectionGrid < TibiaSunkenRectangle
+  __class: UITibiaItemSelectionGrid
+  size: $item-selection-grid-size
+  focusable: false
+
+  TibiaScrollView
+    id: slots
+    anchors.fill: parent
+    margin: 1
+    // sem recuo embaixo: a fileira cortada vai ate a moldura, como no oficial
+    padding: 2 2 0 2
+    scroll-bar-step: 37
+    layout:
+      type: grid
+      cell-size: 36 36
+      cell-spacing: 1
+      flow: true

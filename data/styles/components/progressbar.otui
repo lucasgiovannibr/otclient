@@ -5,6 +5,7 @@
 // progressbar-<cor>-large (1x18, esticada) ou -small (1x12), fillOffset 1, fillPercentage. Alturas
 // progressBarLargeHeight 20 e progressBarSmallHeight 14.
 // Uso: bar:setValue(valor, minimo, maximo) ou bar:setPercent(p); cor por "fill-source" (ou bar:setFillSource);
+// "right-to-left: true" enche da direita para a esquerda (oficial rightToLeft);
 // texto por cima em bar.label (o texto do proprio widget ficaria por baixo do preenchimento).
 
 TibiaProgressBar < UIProgressBar
@@ -40,6 +41,38 @@ TibiaProgressBar < UIProgressBar
     font: $font-default
     color: $progressbar-text
     phantom: true
+
+// Duas barras na mesma moldura (QML 0x1c62340): mana por cima, escudo de mana por baixo. O oficial so usa na barra de
+// status. "right-to-left: true" enche da direita; "vertical: true" enche de baixo para cima, com "top" na esquerda.
+// Uso: bar:setPercents(cima, baixo). Lua em corelib/ui/uiprogressbardoublebars.lua.
+TibiaProgressBarDoubleBars < UIWidget
+  __class: UIProgressBarDoubleBars
+  height: $progressbar-small-height
+  image-source: /images/ui/1pixel-down-frame
+  image-border: 1
+  focusable: false
+  fill-source-top: /images/bars/progressbar-blue-tiny
+  fill-source-bottom: /images/bars/progressbar-manashield-tiny
+
+  UIWidget
+    id: backdrop
+    anchors.fill: parent
+    margin: 1
+    image-source: /images/ui/backdrop-dark-grey
+    image-repeated: true
+    phantom: true
+
+  UIWidget
+    id: fillTop
+    margin: 1
+    phantom: true
+    visible: false
+
+  UIWidget
+    id: fillBottom
+    margin: 1
+    phantom: true
+    visible: false
 
 TibiaProgressBarSmall < TibiaProgressBar
   height: $progressbar-small-height

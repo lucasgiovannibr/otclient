@@ -12,36 +12,114 @@ UIWidget
     height: 415
     !text: tr('Select Spell')
 
-    UIButton
-      id: filterButton
+    // official filterPanel: open, it takes the place of the list and the search field (magicalArchives.lua)
+    TibiaPanelWithCaption
+      id: filterPanel
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 22
       margin-left: 5
       width: 160
-      height: 20
-      // abre um menu: botao com a cara do TibiaComboBox (data/styles/components/combobox.otui)
-      image-source: /images/ui/buttons/button-9grid-idle
-      image-border: 1
-      icon-source: /images/ui/buttons/button-dropdown-20x20-idle
-      icon-align: right
-      text-offset: $combobox-text-offset
-      font: $font-default
-      color: $text-dialog
+      height: 339
+      expanded: false
       !text: tr('Filter')
 
-      $pressed:
-        image-source: /images/ui/buttons/button-9grid-pressed
-        icon-source: /images/ui/buttons/button-dropdown-20x20-pressed
+      UIWidget
+        id: filterOptions
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin: 22 5 0 5
+        height: 312
+        phantom: true
+        layout:
+          type: verticalBox
+          spacing: 5
+
+        TibiaCheckBox
+          id: currentVocation
+          !text: tr('Character Vocation')
+
+        TibiaCheckBox
+          id: currentLevel
+          !text: tr('Character Level')
+
+        TibiaCheckBox
+          id: learnt
+          !text: tr('Learnt Spells')
+
+        TibiaHorizontalSeparator
+
+        TibiaCheckBox
+          id: druid
+          !text: tr('Druid')
+
+        TibiaCheckBox
+          id: knight
+          !text: tr('Knight')
+
+        TibiaCheckBox
+          id: paladin
+          !text: tr('Paladin')
+
+        TibiaCheckBox
+          id: sorcerer
+          !text: tr('Sorcerer')
+
+        TibiaCheckBox
+          id: monk
+          !text: tr('Monk')
+
+        TibiaCheckBox
+          id: allVocations
+          !text: tr('All Vocations')
+
+        TibiaHorizontalSeparator
+
+        TibiaCheckBox
+          id: attack
+          !text: tr('Attack')
+
+        TibiaCheckBox
+          id: healing
+          !text: tr('Healing')
+
+        TibiaCheckBox
+          id: support
+          !text: tr('Support')
+
+        TibiaCheckBox
+          id: allGroups
+          !text: tr('All Spell Groups')
+
+        TibiaHorizontalSeparator
+
+        TibiaCheckBox
+          id: premium
+          !text: tr('Premium Account')
+
+        TibiaCheckBox
+          id: free
+          !text: tr('Free Account')
+
+        TibiaHorizontalSeparator
+
+        TibiaCheckBox
+          id: rune
+          !text: tr('Rune Spells')
+
+        TibiaCheckBox
+          id: instant
+          !text: tr('Instant Spells')
 
     ArchiveFrame
       id: listFrame
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 45
+      margin-top: 46
       margin-left: 5
       width: 160
-      height: 339
+      height: 338
 
       TextList
         id: spellList

@@ -107,91 +107,62 @@ ActionButton < UIButton
     phantom: true
     visible: false
 
+// setas do ActionBar.qml: TibiaButton de meio slot (17), prev/next repetem enquanto apertados
 LeftSliders < Panel
   size: 17 34
-  UIButton
+  // dica do botao desativado (o mouse passa para o painel)
+  !tooltip: tr('No further action buttons available in this direction')
+
+  TibiaButton
     id: prev
     size: 17 17
     anchors.top: parent.top
     anchors.left: parent.left
-    @onClick: modules.game_actionbar.moveActionButtons(self)
-    image-source: /images/game/actionbar/arrow-left
-    image-clip: 0 0 17 17
-    margin-left: -1
-    $pressed:
-      image-clip: 0 17 17 17
-    $!on:
-      image-clip: 0 34 17 17
-      tooltip: No further action buttons in this direction
-    $on:
-      tooltip: Move to the previous action button
+    icon-source: /images/icons/icon-arrow
+    !tooltip: tr('Move to the previous action button')
+    @onSetup: g_mouse.bindAutoRepeat(self, modules.game_actionbar.moveActionButtons, true)
+    $disabled:
+      icon-source: /images/icons/icon-arrow-disabled
 
-  UIButton
+  TibiaButton
     id: first
     size: 17 17
-    anchors.top: prev.bottom
+    anchors.bottom: parent.bottom
     anchors.left: parent.left
+    icon-source: /images/icons/icon-arrowskip
+    !tooltip: tr('Move to the first action button')
     @onClick: modules.game_actionbar.moveActionButtons(self)
-    image-source: /images/game/actionbar/double-arrow-left
-    image-clip: 0 0 17 17
-    margin-left: -1
-    margin-top: 1
-
-    $pressed:
-      image-clip: 0 17 17 17
-
-    $!on:
-      image-clip: 0 34 17 17
-      tooltip: No further action buttons in this direction
-
-    $on:
-      tooltip: Move to the first action button
+    $disabled:
+      icon-source: /images/icons/icon-arrowskip-disabled
 
 RightSliders < Panel
   size: 17 34
+  // dica do botao desativado (o mouse passa para o painel)
+  !tooltip: tr('No further action buttons available in this direction')
 
-  UIButton
+  TibiaButton
     id: next
     size: 17 17
     anchors.top: parent.top
-    anchors.right: parent.right
-    margin-right: -1
-    @onClick: modules.game_actionbar.moveActionButtons(self)
-    image-source: /images/game/actionbar/arrow-right
-    image-clip: 0 0 17 17
-    on: true
+    anchors.left: parent.left
+    icon-source: /images/icons/icon-arrow
+    icon-mirrored: true
+    !tooltip: tr('Move to the next action button')
+    @onSetup: g_mouse.bindAutoRepeat(self, modules.game_actionbar.moveActionButtons, true)
+    $disabled:
+      icon-source: /images/icons/icon-arrow-disabled
 
-    $pressed:
-      image-clip: 0 17 17 17
-
-    $!on:
-      image-clip: 0 34 17 17
-      tooltip: No further action buttons in this direction
-
-    $on:
-      tooltip: Move to the next action button
-
-  UIButton
+  TibiaButton
     id: last
     size: 17 17
-    anchors.top: parent.top
-    anchors.right: parent.right
-    margin-right: -1
-    margin-top: 17
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    icon-source: /images/icons/icon-arrowskip
+    icon-mirrored: true
+    !tooltip: tr('Move to the last action button')
     @onClick: modules.game_actionbar.moveActionButtons(self)
-    on: true
-    image-source: /images/game/actionbar/double-arrow-right
-    image-clip: 0 0 17 17
-
-    $pressed:
-      image-clip: 0 17 17 17
-
-    $!on:
-      image-clip: 0 34 17 17
-      tooltip: No further action buttons in this direction
-
-    $on:
-      tooltip: Move to the last action button
+    $disabled:
+      icon-source: /images/icons/icon-arrowskip-disabled
 
 Panel
   id: actionBar

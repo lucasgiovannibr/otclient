@@ -632,51 +632,47 @@ end
 
 local function setTokenPrice(widget, offer)
     widget:setText(formatNumberWithCommas(offer.price))
-    widget:setIcon(COSMETIC_TOKEN_ICON)
-    widget:setColor(getTokenBalance() >= offer.price and "#c0c0c0" or "#d33c3c")
-    widget:setIconOffset({ x = math.floor(widget:getTextSize().width / 2), y = 0 })
+    widget:setIconId(offer.price > 0 and "CosmeticToken" or nil)
+    widget:setTooLowBalance(getTokenBalance() < offer.price)
 end
 
-local function setPrice(widget, offer, centered, product)
-    widget:setText(formatNumberWithCommas(offer.price))
-    widget:setIcon(isTransferableCoin(offer) and "/images/icons/icon-tibiacointransferable" or
-        "/images/icons/icon-tibiacoin")
-    widget:setColor(canAfford(offer, product) and "#c0c0c0" or "#d33c3c")
-    if centered then
-        widget:setIconOffset({ x = math.floor(widget:getTextSize().width / 2), y = 0 })
+-- Discount of an offer as "-20%, 3 d left" (saleStringShort of the 15.40 client, FUN_14058fa50/FUN_14058f6d0); nil when
+-- it is not on sale: state SALE, a price below the one before and an end date.
+local function getSaleShort(offer)
+    if offer.state ~= GameStore.States.STATE_SALE or (offer.validUntil or 0) == 0 or
+        offer.price >= (offer.basePrice or 0) then
+        return nil
     end
-end
-
--- Promotion: the server sends the end (seconds since 1970) and the price before the sale of an offer in
--- state SALE. Official client.exe: texts "store_offer_sale_timed_day/hour/minutes" (+ plural and short forms);
--- their English wording is not readable in the executable, so the ones below are ASSUMED(15.40).
-local function formatSaleRemaining(validUntil)
-    local left = (validUntil or 0) - os.time()
+    local percent = math.floor((1 - offer.price / offer.basePrice) * 100 + 0.5)
+    local left = offer.validUntil - os.time()
     if left <= 0 then
-        return nil
+        return string.format("-%d%%", percent)
     end
+    local time = tr("<1 h left")
     if left >= 86400 then
-        return tr("%dd", math.floor(left / 86400))
+        time = tr("%d d left", math.floor(left / 86400))
     elseif left >= 3600 then
-        return tr("%dh", math.floor(left / 3600))
+        time = tr("%d h left", math.floor(left / 3600))
     end
-    return tr("%dm", math.max(1, math.floor(left / 60)))
+    return string.format("-%d%%, %s", percent, time)
 end
 
--- text under the price of an offer in sale: price before and time left; nil when there is nothing to tell
-local function getSaleText(offer)
-    if offer.state ~= GameStore.States.STATE_SALE then
-        return nil
-    end
-    local lines = {}
-    if offer.basePrice and offer.basePrice > offer.price then
-        lines[#lines + 1] = tr("Before: %s", formatNumberWithCommas(offer.basePrice))
-    end
-    local remaining = formatSaleRemaining(offer.validUntil)
-    if remaining then
-        lines[#lines + 1] = tr("Ends in %s", remaining)
-    end
-    return #lines > 0 and table.concat(lines, "\n") or nil
+-- StoreHighlightState/StoreHighlightImage: text, style (colour) and corner flag of each state
+local HIGHLIGHTS = {
+    [GameStore.States.STATE_NEW] = { text = "New", style = "StoreColorNew", flag = "store-flag-new" },
+    [GameStore.States.STATE_SALE] = { text = "Sale", style = "StoreColorSale", flag = "store-flag-sale" },
+    [GameStore.States.STATE_TIMED] = { text = "Time", style = "StoreColorTimed", flag = "store-flag-expires" },
+}
+
+-- TibiaCurrencyView of StoreOfferDisplay.qml and StoreOfferPage.qml: in a sale the old price struck out before the new
+-- one and the discount in the tooltip; only the lists call a price of 0 "Free"
+local function setPrice(widget, offer, inList, product)
+    local sale = getSaleShort(offer)
+    widget:setText(inList and offer.price == 0 and tr("Free") or formatNumberWithCommas(offer.price))
+    widget:setIconId(offer.price > 0 and (isTransferableCoin(offer) and "TibiaCoinTransferable" or "TibiaCoin") or nil)
+    widget:setBasePrice(sale and formatNumberWithCommas(offer.basePrice) or nil)
+    widget:setTooltip(sale or "")
+    widget:setTooLowBalance(not canAfford(offer, product))
 end
 
 -- product of a list: picture, name and one price per amount
@@ -686,31 +682,31 @@ local function createProductRow(list, product, offers)
     row:getChildById('lblName'):setText(product.name)
 
     local stack = row:getChildById('StackOffers')
-    stack:setHeight(#offers * 23 - 3)
+    stack:setHeight(#offers * 22 - 2)
+    local highlighted -- the first amount with a state gives the flag and the colour of the name
     for _, offer in ipairs(offers) do
+        local highlight = HIGHLIGHTS[offer.state]
+        highlighted = highlighted or highlight and offer
         local line = g_ui.createWidget('StoreRowPrice', stack)
         line:setId(tostring(offer.id))
-        setPrice(line:getChildById('price'), offer, false, product)
+        setPrice(line:getChildById('price'), offer, true, product)
         if not isChargeOffer(product, offer) and (#offers > 1 or (offer.count and offer.count > 1)) then
             line:getChildById('count'):setText((offer.count and offer.count > 0 and offer.count or 1) .. "x")
+            if highlight then
+                line:getChildById('count'):setStyle(highlight.style)
+            end
         end
         if offer.disabled then
             row:setOpacity(0.5)
         end
     end
 
-    local state = offers[1] and offers[1].state
-    if state == GameStore.States.STATE_NEW or state == GameStore.States.STATE_SALE then
+    if highlighted then
+        local highlight = HIGHLIGHTS[highlighted.state]
+        row:getChildById('lblName'):setStyle(highlight.style)
         local flag = row:getChildById('flag')
-        -- the green "new" triangle is drawn for the left corner, the red "sale" one for the right corner
-        if state == GameStore.States.STATE_NEW then
-            flag:breakAnchors()
-            flag:addAnchor(AnchorTop, 'image', AnchorTop)
-            flag:addAnchor(AnchorLeft, 'image', AnchorLeft)
-            flag:setMarginLeft(1)
-        end
-        flag:setImageSource(state == GameStore.States.STATE_NEW and "/game_store/images/button-store-new" or
-            "/game_store/images/button-store-sale")
+        flag:setImageSource('/game_store/images/' .. highlight.flag)
+        flag:setTooltip(getSaleShort(highlighted) or "")
         flag:setVisible(true)
     end
 
@@ -1061,7 +1057,7 @@ local function refreshAffordability()
             for _, offer in ipairs(row.offers or {}) do
                 local line = stack and stack:getChildById(tostring(offer.id))
                 if line then
-                    setPrice(line:getChildById('price'), offer, false, row.product)
+                    setPrice(line:getChildById('price'), offer, true, row.product)
                 end
             end
         end
@@ -1338,7 +1334,9 @@ function onParseStoreCreateHome(offer)
     fixServerNoSend0xF2()
     for _, product in ipairs(offer.offers) do
         createProductRow(homeProductos, product, { { id = product.id, price = product.price, coinType = product.coinType,
-                                                    disabled = product.disabled } })
+                                                    disabled = product.disabled, count = product.unknownU16,
+                                                    state = product.unknownByte2, basePrice = product.basePrice,
+                                                    validUntil = product.validUntil } })
     end
 
     bannersHome = table.copy(offer.banners or {})
@@ -1642,27 +1640,74 @@ local function confirmPurchases()
     return options.getOption(CONFIRM_OPTION) ~= false
 end
 
--- "Confirmation of Purchase": picture, name and price; "Yes" calls accept
-local function showPurchaseConfirmation(product, offer, data, accept, useTokens)
+-- StorePurchaseConfirmationDialog.qml; "Buy" (or Enter) calls accept. amounts: how many quantities the product has
+local function showPurchaseConfirmation(product, offer, data, accept, useTokens, amounts)
     local window = g_ui.displayUI('style/confirmpurchase')
-    local count = (offer.count and offer.count > 1 and not isChargeOffer(product, offer)) and (offer.count .. "x ") or ""
-    window.details.product:setText(count .. product.name)
-    local currency = isTransferableCoin(offer) and " Transferable Coins" or " Coins"
-    if useTokens then
-        currency = " Cosmetic Tokens"
+    local count = offer.count and offer.count > 0 and offer.count or 1
+    local name = product.name
+    if not isChargeOffer(product, offer) and (count > 1 or amounts > 1) then
+        name = count .. "x " .. name
     end
-    window.details.price:setText(tr("Price:") .. " " .. formatNumberWithCommas(offer.price) .. currency)
+
+    local question = window:getChildById('question')
+    local function updateHeight()
+        -- 29 (title) + 16 (bottom) + the fixed blocks and their margins of 10 (8 under the question)
+        window:setHeight(question:getHeight() + 29 + 8 + 80 + 10 + 22 + 10 + 2 + 10 + 20 + 16)
+    end
+    question.onGeometryChange = updateHeight
+    question:setText(tr('Do you want to buy the product "%s"?', name))
+    updateHeight()
+
+    local lines = window.details.lines
+    lines:getChildById('product'):setText(name)
+    local highlight = HIGHLIGHTS[offer.state]
+    if highlight then
+        local state = g_ui.createWidget('TibiaText', lines)
+        state:setId('state')
+        state:setHeight(15)
+        state:setStyle(highlight.style)
+        state:setText(tr(highlight.text))
+        lines:moveChildToIndex(state, 1)
+        local flag = window:getChildById('flag')
+        flag:setImageSource('/game_store/images/' .. highlight.flag)
+        flag:setVisible(true)
+    end
+
+    local price = lines:getChildById('price')
+    price:getChildById('value'):setText(formatNumberWithCommas(offer.price))
+    local coin = price:getChildById('coin')
+    if offer.price == 0 then
+        coin:hide()
+    elseif useTokens then
+        coin:setImageSource(COSMETIC_TOKEN_ICON)
+        coin:setTooltip(tr("Cosmetic Tokens"))
+    elseif isTransferableCoin(offer) then
+        coin:setImageSource("/images/icons/icon-tibiacointransferable")
+        coin:setTooltip(tr("Transferable Tibia Coins"))
+    else
+        coin:setImageSource("/images/icons/icon-tibiacoin")
+        coin:setTooltip(tr("Tibia Coins"))
+    end
+
+    local sale = getSaleShort(offer)
+    if sale then
+        local base, saleText = price:getChildById('basePrice'), price:getChildById('sale')
+        base:setText(formatNumberWithCommas(offer.basePrice))
+        base:setVisible(true)
+        saleText:setText("(" .. sale .. ")")
+        saleText:setVisible(true)
+        price:setTooltip(sale)
+        window:getChildById('flag'):setTooltip(sale)
+    end
     if data then
         createProductImage(window.image, data)
     end
 
-    local checkbox = window:recursiveGetChildById('dontShowAgain')
+    local checkbox = window:getChildById('dontShowAgain')
     local function confirm()
-        -- only remembered with a "Yes", so that a refused purchase never buys by itself later
-        if checkbox:isChecked() then
-            if modules.client_options then
-                modules.client_options.setOption(CONFIRM_OPTION, false)
-            end
+        -- only remembered with "Buy", so that a refused purchase never buys by itself later
+        if checkbox:isChecked() and modules.client_options then
+            modules.client_options.setOption(CONFIRM_OPTION, false)
         end
         accept()
     end
@@ -1670,8 +1715,8 @@ local function showPurchaseConfirmation(product, offer, data, accept, useTokens)
         destroyWindow(window)
     end
 
-    window.yes.onClick = confirm
-    window.no.onClick = cancel
+    window:getChildById('buy').onClick = confirm
+    window:getChildById('cancel').onClick = cancel
     window.onEnter = confirm
     window.onEscape = cancel
     return openOverStore(window)
@@ -1826,14 +1871,7 @@ function chooseOffert(self, focusedChild)
             offerPanel:setId('tokenOffer')
             setTokenPrice(priceLabel, offer)
         else
-            setPrice(priceLabel, offer, true, product)
-            local saleText = getSaleText(offer)
-            if saleText then
-                local saleLabel = g_ui.createWidget('StoreSaleLabel', offerPanel)
-                saleLabel:setText(saleText)
-                saleLabel:setHeight(12 * select(2, saleText:gsub("\n", "\n")) + 12)
-                offerPanel:setHeight(offerPanel:getHeight() + saleLabel:getHeight())
-            end
+            setPrice(priceLabel, offer, false, product)
         end
 
         -- changing the sex of a hireling has nothing to configure here: the server asks which one after the purchase
@@ -1857,7 +1895,6 @@ function chooseOffert(self, focusedChild)
         local reasons = getUnavailableReasons(offer, product, useTokens)
         if offer.disabled or #reasons > 0 then
             btnBuy:disable()
-            btnBuy:setOpacity(0.8)
             unavailableButton = configure and "Configure" or "Buy"
             if #reasons > 0 then
                 setUnavailableTooltip(offerPanel, btnBuy, reasons)
@@ -1907,7 +1944,7 @@ function chooseOffert(self, focusedChild)
             if not confirmPurchases() then
                 return acceptFunc()
             end
-            acceptWindow = showPurchaseConfirmation(product, offer, data, acceptFunc, useTokens)
+            acceptWindow = showPurchaseConfirmation(product, offer, data, acceptFunc, useTokens, #offers)
         end
     end
 

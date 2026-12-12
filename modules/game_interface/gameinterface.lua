@@ -14,7 +14,6 @@ gameBottomPanel = nil
 showTopMenuButton = nil
 logoutButton = nil
 logOutMainButton = nil
-mouseGrabberWidget = nil
 countWindow = nil
 logoutWindow = nil
 exitWindow = nil
@@ -151,8 +150,6 @@ function init()
         updateStretchShrink()
     end
 
-    mouseGrabberWidget = gameRootPanel:getChildById('mouseGrabber')
-    mouseGrabberWidget.onMouseRelease = onMouseGrabberRelease
 
     bottomSplitter = gameRootPanel:getChildById('bottomSplitter')
     gameMapPanel = gameRootPanel:getChildById('gameMapPanel')
@@ -244,10 +241,10 @@ function bindKeys()
         {
             type = KEY_PRESS,
             callback = function()
+                -- Esc with a crosshair active only cancels the crosshair (observed by the user in the official game, 2026-12-05)
+                if TargetSelection.takesEscape() then return end
                 if lastStopAction + 50 > g_clock.millis() then return end
                 lastStopAction = g_clock.millis()
-                -- Esc with the spell crosshair active only cancels the crosshair (observed by the user in the official game, 2026-12-05)
-                if cancelSpellAim() then return end
                 g_game.cancelAttackAndFollow()
             end,
         }
@@ -330,7 +327,6 @@ function onGameStart()
 end
 
 function onGameEnd()
-    cancelSpellAim()
     hide()
 end
 
@@ -536,152 +532,47 @@ function updateStretchShrink()
     end
 end
 
-function onMouseGrabberRelease(self, mousePosition, mouseButton)
-    if selectedThing == nil then
-        return false
-    end
-    if mouseButton == MouseLeftButton then
-        local clickedWidget = gameRootPanel:recursiveGetChildByPos(mousePosition, false)
-        if clickedWidget then
-            if selectedType == 'use' then
-                onUseWith(clickedWidget, mousePosition)
-            elseif selectedType == 'trade' then
-                onTradeWith(clickedWidget, mousePosition)
-            elseif selectedType == 'spell' then
-                finishSpellAim(getSpellAimPosition(clickedWidget, mousePosition))
-            end
-        elseif selectedType == 'spell' then
-            finishSpellAim(nil)
-        end
-    elseif selectedType == 'spell' then
-        finishSpellAim(nil)
-    end
-
-    selectedThing = nil
-    -- Restore cursor
-    if modules.client_options and modules.client_options.getOption('nativeCursor') then
-        g_window.restoreMouseCursor()
-    else
-        g_mouse.popCursor('target')
-    end
-    self:ungrabMouse()
-    return true
-end
-
-function onUseWith(clickedWidget, mousePosition)
-    if clickedWidget:getClassName() == 'UIGameMap' then
-        local tile = clickedWidget:getTile(mousePosition)
-        if tile then
-            if selectedThing:isFluidContainer() or selectedThing:isMultiUse() then
-                g_game.useWith(selectedThing, tile:getTopMultiUseThing())
-            else
-                g_game.useWith(selectedThing, tile:getTopUseThing())
-            end
-        end
-    elseif clickedWidget:getClassName() == 'UIItem' and not clickedWidget:isVirtual() then
-        g_game.useWith(selectedThing, clickedWidget:getItem())
-    elseif clickedWidget:getClassName() == 'UICreatureButton' then
-        local creature = clickedWidget:getCreature()
-        if creature then
-            g_game.useWith(selectedThing, creature)
-        end
-    end
-end
-
-function onTradeWith(clickedWidget, mousePosition)
-    if clickedWidget:getClassName() == 'UIGameMap' then
-        local tile = clickedWidget:getTile(mousePosition)
-        if tile then
-            g_game.requestTrade(selectedThing, tile:getTopCreature())
-        end
-    elseif clickedWidget:getClassName() == 'UICreatureButton' then
-        local creature = clickedWidget:getCreature()
-        if creature then
-            g_game.requestTrade(selectedThing, creature)
-        end
-    end
-end
-
+-- The crosshair: TargetSelection (modules/corelib/ui/uitargetselection.lua) waits for the click.
 function startUseWith(thing)
     if not thing then
         return
     end
-    if g_ui.isMouseGrabbed() then
-        if selectedThing then
-            selectedThing = thing
-            selectedType = 'use'
+    TargetSelection.start(function(target)
+        if not target then
+            return
         end
-        return
-    end
-    selectedType = 'use'
-    selectedThing = thing
-    mouseGrabberWidget:grabMouse()
-    -- Use native cursor when enabled, otherwise use custom cursor
-    if modules.client_options and modules.client_options.getOption('nativeCursor') then
-        g_window.setSystemCursor('cross')
-    else
-        g_mouse.pushCursor('target')
-    end
+        if target.kind == 'map' then
+            if thing:isFluidContainer() or thing:isMultiUse() then
+                g_game.useWith(thing, target.tile:getTopMultiUseThing())
+            else
+                g_game.useWith(thing, target.tile:getTopUseThing())
+            end
+        else
+            g_game.useWith(thing, target.item or target.creature)
+        end
+    end)
 end
 
--- aiming of a spell with the crosshair: the callback receives the clicked position, or nil when the aim is cancelled
-local spellAimCallback
-
-function finishSpellAim(position)
-    local callback = spellAimCallback
-    spellAimCallback = nil
-    if callback then
-        callback(position)
-    end
-end
-
--- Position chosen by a crosshair click: the tile under the mouse on the map, or the creature of a battle list entry
--- (as use-with does). Any other widget cancels the aim (nil).
--- The click on a battle list entry aims at that creature (observed by the user in the official game, 2026-12-05).
-function getSpellAimPosition(clickedWidget, mousePosition)
-    local className = clickedWidget:getClassName()
-    if className == 'UIGameMap' then
-        local tile = clickedWidget:getTile(mousePosition)
-        return tile and tile:getPosition() or nil
-    elseif className == 'UICreatureButton' then
-        local creature = clickedWidget:getCreature()
-        return creature and creature:getPosition() or nil
+-- Position a spell is aimed at: the clicked tile, or the creature of a battle list entry (observed by the user in the
+-- official game, 2026-12-05). Any other target cancels the aim (nil).
+function getSpellAimPosition(target)
+    if not target then
+        return nil
+    elseif target.kind == 'map' then
+        return target.tile:getPosition()
+    elseif target.kind == 'creature' then
+        return target.creature:getPosition()
     end
     return nil
 end
 
--- Ends a crosshair aim that is still waiting for the click (Esc, leaving the game): releases the mouse and the cursor.
--- Returns true when there was an aim to cancel.
-function cancelSpellAim()
-    if selectedType ~= 'spell' or selectedThing == nil then
-        return false
-    end
-    selectedThing = nil
-    if modules.client_options and modules.client_options.getOption('nativeCursor') then
-        g_window.restoreMouseCursor()
-    else
-        g_mouse.popCursor('target')
-    end
-    if mouseGrabberWidget then
-        mouseGrabberWidget:ungrabMouse()
-    end
-    finishSpellAim(nil)
-    return true
-end
-
+-- The callback receives the clicked position, or nil when the aim is cancelled.
 function startSpellAim(callback)
-    if g_ui.isMouseGrabbed() then
+    local started = TargetSelection.start(function(target)
+        callback(getSpellAimPosition(target))
+    end)
+    if not started then
         callback(nil)
-        return
-    end
-    spellAimCallback = callback
-    selectedType = 'spell'
-    selectedThing = true
-    mouseGrabberWidget:grabMouse()
-    if modules.client_options and modules.client_options.getOption('nativeCursor') then
-        g_window.setSystemCursor('cross')
-    else
-        g_mouse.pushCursor('target')
     end
 end
 
@@ -689,22 +580,15 @@ function startTradeWith(thing)
     if not thing then
         return
     end
-    if g_ui.isMouseGrabbed() then
-        if selectedThing then
-            selectedThing = thing
-            selectedType = 'trade'
+    TargetSelection.start(function(target)
+        if not target or target.kind == 'item' then
+            return
         end
-        return
-    end
-    selectedType = 'trade'
-    selectedThing = thing
-    mouseGrabberWidget:grabMouse()
-    -- Use native cursor when enabled, otherwise use custom cursor
-    if modules.client_options and modules.client_options.getOption('nativeCursor') then
-        g_window.setSystemCursor('cross')
-    else
-        g_mouse.pushCursor('target')
-    end
+        local creature = target.creature or target.tile:getTopCreature()
+        if creature then
+            g_game.requestTrade(thing, creature)
+        end
+    end)
 end
 
 function isMenuHookCategoryEmpty(category)

@@ -1,0 +1,105 @@
+// Design system: icone de bonus da Proficiencia de armas. Espelha o TibiaProficiencyPerk do client.exe 15.40
+// (QML 0x1c598c0). Guia: docs/referencia/design-system.md. Lua em corelib/ui/uiproficiencyperk.lua.
+//
+// Quadro de 96 (proficiencyPerkSize 48 x proficiencyPerkScaleFactor 2), com tudo centrado: imagem oficial de 32
+// ampliada 2x sem suavizar, moldura de 38, brilho de 40. Selo de augment, cadeado e rank ficam centrados na quina
+// superior direita, na borda de baixo e na quina inferior esquerda da imagem.
+ProficiencyPerkImage < UIWidget
+  size: $proficiency-perk-image-size
+  image-smooth: false
+  phantom: true
+
+ProficiencyPerkSeal < UIWidget
+  size: $proficiency-perk-badge-size
+  image-smooth: false
+  phantom: true
+  visible: false
+
+TibiaProficiencyPerk < UIWidget
+  __class: UIProficiencyPerk
+  size: $proficiency-perk-size
+  phantom: true
+  focusable: false
+
+  UIWidget
+    id: highlight
+    size: $proficiency-perk-highlight-size
+    anchors.centerIn: parent
+    image-source: /images/proficiency/backdrop_weaponmastery_highlight
+    image-clip: 0 0 40 40
+    image-smooth: false
+    phantom: true
+    visible: false
+
+  ProficiencyPerkImage
+    id: image
+    anchors.centerIn: parent
+    focusable: false
+
+  // a copia cinza cobre a colorida (saturation -1 do MultiEffect oficial)
+  ProficiencyPerkImage
+    id: imageGrey
+    anchors.centerIn: parent
+    shader: widget_grayscale
+    visible: false
+
+  UIWidget
+    id: border
+    size: $proficiency-perk-border-size
+    anchors.centerIn: parent
+    image-source: /images/proficiency/border-weaponmasterytreeicons-inactive
+    image-smooth: false
+    phantom: true
+    on: true
+
+    $on:
+      image-source: /images/proficiency/border-weaponmasterytreeicons-active
+
+    $!on:
+      image-source: /images/proficiency/border-weaponmasterytreeicons-inactive
+
+  // marginToParent 4 a partir da moldura
+  TibiaClampSelection
+    id: selection
+    anchors.fill: border
+    margin: -11
+    visible: false
+
+  ProficiencyPerkSeal
+    id: augment
+    anchors.horizontalCenter: image.right
+    anchors.verticalCenter: image.top
+
+  ProficiencyPerkSeal
+    id: augmentGrey
+    anchors.horizontalCenter: image.right
+    anchors.verticalCenter: image.top
+    shader: widget_grayscale
+
+  UIWidget
+    id: lock
+    size: $proficiency-perk-lock-size
+    anchors.horizontalCenter: image.horizontalCenter
+    anchors.verticalCenter: image.bottom
+    image-source: /images/ui/icon-lock-grey
+    image-smooth: false
+    phantom: true
+    visible: false
+
+  ProficiencyPerkSeal
+    id: rank
+    anchors.horizontalCenter: image.left
+    anchors.verticalCenter: image.bottom
+    on: true
+
+    $on:
+      image-source: /images/proficiency/backdrop_manipulation_rank
+
+    $!on:
+      image-source: /images/proficiency/backdrop_manipulation_rank_disabled
+
+    TibiaText
+      id: value
+      anchors.fill: parent
+      text-align: center
+      phantom: true

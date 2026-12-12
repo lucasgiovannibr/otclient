@@ -99,8 +99,8 @@ ContainerWindow < MiniWindow
 
   // outline of the items while something is dragged over the container: white when it takes the
   // object, red when it only gives items out (official ContainerWidget)
-  UIWidget
-    id: lockedFrame
+  TibiaObjectDropArea
+    id: dropArea
     anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
@@ -108,10 +108,6 @@ ContainerWindow < MiniWindow
     margin-top: 15
     margin-left: 5
     margin-right: 3
-    border-width: 1
-    border-color: #ff0000
-    phantom: true
-    visible: false
 
   UIWidget
     id: miniborder

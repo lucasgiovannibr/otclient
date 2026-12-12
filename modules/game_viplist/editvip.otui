@@ -2,19 +2,6 @@ VipGroupBox < QtCheckBox
   height: 12
   margin-bottom: 3
 
-// one of the type icons: raised when free, sunken when chosen
-VipTypeButton < UICheckBox
-  size: 16 16
-  margin-right: 5
-  image-source: /images/ui/1pixel-up-frame
-  image-border: 1
-  icon-source: /images/game/viplist/icons
-  icon-rect: 2 2 12 12
-  icon-clip: 0 0 12 12
-
-  $checked:
-    image-source: /images/ui/1pixel-down-frame
-
 VipDialogWindow
   id: editVipWindow
   size: 285 419
@@ -60,7 +47,9 @@ VipDialogWindow
     margin-top: 77
     margin-left: 16
     height: 16
-    layout: horizontalBox
+    layout:
+      type: horizontalBox
+      spacing: $margin-related
 
   Label
     anchors.top: parent.top

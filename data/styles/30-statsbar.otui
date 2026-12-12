@@ -342,6 +342,34 @@ TopStatsSkillElement < UIWidget
       size: 76 14
       image-source: /images/ui/button-storexp-pressed
 
+// "600/2000 (750/1000 <icon>)" in the middle of the mana bar; filled by setManaShieldText in widgets/statsbar.lua
+ManaShieldText < UIWidget
+  anchors.centerIn: parent
+  height: 14
+  phantom: true
+
+  Label
+    id: value
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    text-auto-resize: true
+    color: $progressbar-text
+
+  UIWidget
+    id: icon
+    anchors.left: value.right
+    anchors.verticalCenter: parent.verticalCenter
+    size: 9 9
+    image-source: /images/ui/manashield
+    !tooltip: tr('Mana Shield')
+
+  Label
+    id: tail
+    anchors.left: icon.right
+    anchors.verticalCenter: parent.verticalCenter
+    text-auto-resize: true
+    color: $progressbar-text
+
 HarmonyIcon < UIWidget
   size: 13 13
   !tooltip: 'Harmoney'
@@ -437,14 +465,9 @@ TopStatsBarLargeOnTop < UIWidget
     layout:
       type: anchor
     
-    UIWidget
+    TibiaRectangleHighlight
       id: highlightProficiencyButton
-      size: 28 28
-      anchors.top: proficiencyIcon.top
-      anchors.left: proficiencyIcon.left
-      visible: true
-      phantom: true
-      image-source: /images/game/topbar/highlight-proficiency-button
+      margin: 0
 
     UIProgressRect
       id: proficiencyProgress
@@ -504,27 +527,27 @@ TopStatsBarLargeOnTop < UIWidget
     !statsbar-size: 'large'
     !statsbar-orientation: 'horizontal'
     statsbar-text: true
+    statsbar-right-to-left: true
     margin-right: 12
     margin-left: 8
     height: 27
     font: verdana-11px-monochrome
     font-size: 10
 
-  StatsBarUp
+  // large style with mana shield: mana and shield 13 px high each, 1 px apart
+  TibiaProgressBar
     id: manashield
     anchors.top: mana.bottom
-    anchors.right: parent.right
-    anchors.left: monkStats.right
-    !statsbar-type: 'manashield'
-    !statsbar-size: 'large'
-    !statsbar-orientation: 'horizontal'
-    statsbar-text: true
-    margin-top: 4
-    margin-right: 12
-    margin-left: 6
-    height: 27
-    font: verdana-11px-monochrome 
-    font-size: 10
+    anchors.left: mana.left
+    anchors.right: mana.right
+    margin-top: 1
+    height: 13
+    right-to-left: true
+    fill-source: /images/bars/progressbar-manashield-small
+    visible: false
+
+    ManaShieldText
+      id: shieldText
 
   Panel
     id: skills
@@ -566,17 +589,14 @@ TopStatsBarParallelOnTop < UIWidget
     margin-top: 3
     height: 14
 
-  StatsBarUp
-    id: manashield
-    anchors.top: mana.bottom
-    anchors.left: mana.left
-    anchors.right: mana.right
-    !statsbar-type: 'manashield'
-    !statsbar-size: 'small'
-    !statsbar-orientation: 'horizontal'
-    statsbar-text: true
-    margin-top: 0
-    height: 14
+  // takes the place of the mana bar while there is mana shield
+  TibiaProgressBarDoubleBars
+    id: manaAndShield
+    anchors.fill: mana
+    visible: false
+
+    ManaShieldText
+      id: shieldText
 
   Panel
     id: skills
@@ -639,22 +659,21 @@ TopStatsBarDefaultOnTop < UIWidget
     !statsbar-size: 'small'
     !statsbar-orientation: 'horizontal'
     statsbar-text: true
+    statsbar-right-to-left: true
     margin-right: 12
     margin-left: 3
     margin-top: 4
     height: 14
 
-  StatsBarUp
-    id: manashield
-    anchors.top: mana.bottom
-    anchors.right: mana.right
-    anchors.left: mana.left
-    !statsbar-type: 'manashield'
-    !statsbar-size: 'small'
-    !statsbar-orientation: 'horizontal'
-    statsbar-text: true
-    margin-top: 0
-    height: 14
+  // takes the place of the mana bar while there is mana shield
+  TibiaProgressBarDoubleBars
+    id: manaAndShield
+    anchors.fill: mana
+    right-to-left: true
+    visible: false
+
+    ManaShieldText
+      id: shieldText
 
   Panel
     id: skills
@@ -756,23 +775,21 @@ TopStatsBarCompactOnTop < UIWidget
     !statsbar-size: 'small'
     !statsbar-orientation: 'horizontal'
     statsbar-text: true
+    statsbar-right-to-left: true
     margin-right: 12
     margin-left: 7
     margin-top: 4
     height: 14
 
-  StatsBarUp
-    id: manashield
-    anchors.top: mana.bottom
-    anchors.right: parent.right
-    anchors.left: mana.left
-    !statsbar-type: 'manashield'
-    !statsbar-size: 'small'
-    !statsbar-orientation: 'horizontal'
-    statsbar-text: true
-    margin-right: 12
-    margin-top: 0
-    height: 14
+  // takes the place of the mana bar while there is mana shield
+  TibiaProgressBarDoubleBars
+    id: manaAndShield
+    anchors.fill: mana
+    right-to-left: true
+    visible: false
+
+    ManaShieldText
+      id: shieldText
 
   Panel
     id: skills
@@ -1027,6 +1044,7 @@ StatsBarUp < UIStatsBar
     id: text
     anchors.verticalCenter: parent.verticalCenter
     anchors.horizontalCenter: parent.horizontalCenter
+    color: $progressbar-text
     text-align: center
     visible: false
     !text: '9999999999/9999999999'
@@ -1232,14 +1250,9 @@ TopStatsBarLargeOnBottom < UIWidget
     layout:
       type: anchor
     
-    UIWidget
+    TibiaRectangleHighlight
       id: highlightProficiencyButton
-      size: 28 28
-      anchors.top: proficiencyIcon.top
-      anchors.left: proficiencyIcon.left
-      visible: true
-      phantom: true
-      image-source: /images/game/topbar/highlight-proficiency-button
+      margin: 0
 
     UIProgressRect
       id: proficiencyProgress
@@ -1299,27 +1312,27 @@ TopStatsBarLargeOnBottom < UIWidget
     !statsbar-size: 'large'
     !statsbar-orientation: 'horizontal'
     statsbar-text: true
+    statsbar-right-to-left: true
     margin-right: 4
     margin-left: 8
     height: 27
     font: verdana-11px-monochrome
     font-size: 10
 
-  StatsBarUp
+  // large style with mana shield: mana and shield 13 px high each, 1 px apart
+  TibiaProgressBar
     id: manashield
     anchors.top: mana.bottom
-    anchors.right: parent.right
-    anchors.left: monkStats.right
-    !statsbar-type: 'manashield'
-    !statsbar-size: 'large'
-    !statsbar-orientation: 'horizontal'
-    statsbar-text: true
-    margin-top: 4
-    margin-right: 4
-    margin-left: 6
-    height: 27
-    font: verdana-11px-monochrome 
-    font-size: 10
+    anchors.left: mana.left
+    anchors.right: mana.right
+    margin-top: 1
+    height: 13
+    right-to-left: true
+    fill-source: /images/bars/progressbar-manashield-small
+    visible: false
+
+    ManaShieldText
+      id: shieldText
 
   Panel
     id: skills
@@ -1361,17 +1374,14 @@ TopStatsBarParallelOnBottom < UIWidget
     margin-top: 3
     height: 14
 
-  StatsBarUp
-    id: manashield
-    anchors.top: mana.bottom
-    anchors.left: mana.left
-    anchors.right: mana.right
-    !statsbar-type: 'manashield'
-    !statsbar-size: 'small'
-    !statsbar-orientation: 'horizontal'
-    statsbar-text: true
-    margin-top: 0
-    height: 14
+  // takes the place of the mana bar while there is mana shield
+  TibiaProgressBarDoubleBars
+    id: manaAndShield
+    anchors.fill: mana
+    visible: false
+
+    ManaShieldText
+      id: shieldText
 
   Panel
     id: skills
@@ -1434,22 +1444,21 @@ TopStatsBarDefaultOnBottom < UIWidget
     !statsbar-size: 'small'
     !statsbar-orientation: 'horizontal'
     statsbar-text: true
+    statsbar-right-to-left: true
     margin-right: 4
     margin-left: 3
     margin-top: 4
     height: 14
 
-  StatsBarUp
-    id: manashield
-    anchors.top: mana.bottom
-    anchors.right: mana.right
-    anchors.left: mana.left
-    !statsbar-type: 'manashield'
-    !statsbar-size: 'small'
-    !statsbar-orientation: 'horizontal'
-    statsbar-text: true
-    margin-top: 0
-    height: 14
+  // takes the place of the mana bar while there is mana shield
+  TibiaProgressBarDoubleBars
+    id: manaAndShield
+    anchors.fill: mana
+    right-to-left: true
+    visible: false
+
+    ManaShieldText
+      id: shieldText
 
   Panel
     id: skills
@@ -1550,23 +1559,21 @@ TopStatsBarCompactOnBottom < UIWidget
     !statsbar-size: 'small'
     !statsbar-orientation: 'horizontal'
     statsbar-text: true
+    statsbar-right-to-left: true
     margin-right: 4
     margin-left: 7
     margin-top: 4
     height: 14
 
-  StatsBarUp
-    id: manashield
-    anchors.top: mana.bottom
-    anchors.right: parent.right
-    anchors.left: mana.left
-    !statsbar-type: 'manashield'
-    !statsbar-size: 'small'
-    !statsbar-orientation: 'horizontal'
-    statsbar-text: true
-    margin-right: 4
-    margin-top: 0
-    height: 14
+  // takes the place of the mana bar while there is mana shield
+  TibiaProgressBarDoubleBars
+    id: manaAndShield
+    anchors.fill: mana
+    right-to-left: true
+    visible: false
+
+    ManaShieldText
+      id: shieldText
 
   Panel
     id: skills
@@ -1601,16 +1608,10 @@ ProficiencyTopBarWidget < UIWidget
     $pressed:
       image-clip: 0 13 13 13
 
-  UIWidget
+  TibiaRectangleHighlight
     id: highlightProficiencyButton
-    size: 15 15
-    anchors.top: proficiencyButton.top
-    anchors.left: proficiencyButton.left
-    margin-top: -1
-    margin-left: -1
+    anchors.fill: proficiencyButton
     visible: false
-    phantom: true
-    image-source: /images/game/topbar/highlight-proficiency-button
 
   UIWidget
     id: proficiencyBg

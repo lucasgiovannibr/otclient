@@ -70,6 +70,9 @@ function UIPopupScrollMenu:onGeometryChange(newRect, oldRect)
         local newy = newRect.y - newRect.height
         if newy > 0 and newy + newRect.height < ymax then
             self:setY(newy)
+        elseif ymax - newRect.height >= parent:getY() then
+            -- no room below nor above: as low as it fits
+            self:setY(ymax - newRect.height)
         end
     end
     if newRect.x + newRect.width > xmax then

@@ -63,8 +63,6 @@ if not ImpactAnalyser then
 		sessionDamageTicks = {},
 		sessionHealingTicks = {},
 		sessionMode = false,
-		sessionDPSMinuteData = {}, -- Array to store DPS data per minute for the graph
-		sessionHPSMinuteData = {}, -- Array to store HPS data per minute for the graph
 		lastMinuteUpdate = 0, -- Track when we last updated minute data
 
 		-- private
@@ -72,7 +70,6 @@ if not ImpactAnalyser then
 	}
 	ImpactAnalyser.__index = ImpactAnalyser
 end
-local targetMaxMargin = 142
 
 local imageDir = '/images/game/bestiary/icons/monster-icon-%s-resist'
 
@@ -115,7 +112,7 @@ local valueInSeconds = function(t)
 			table.remove(t, 1)
 		end
     end
-    return math.ceil(d/((now-time)/1000))
+    return math.ceil(d / math.max(1, (now - time) / 1000))
 end
 
 -- Function to handle session data for 60 minutes
@@ -145,7 +142,7 @@ local valueInSessionMode = function(t)
     end
     
     if time > 0 then
-        return math.ceil(d/((now-time)/1000))
+        return math.ceil(d / math.max(1, (now - time) / 1000))
     else
         return 0
     end
@@ -177,8 +174,6 @@ function ImpactAnalyser:create()
 	-- Initialize session tracking
 	ImpactAnalyser.sessionDamageTicks = {}
 	ImpactAnalyser.sessionHealingTicks = {}
-	ImpactAnalyser.sessionDPSMinuteData = {}
-	ImpactAnalyser.sessionHPSMinuteData = {}
 	ImpactAnalyser.lastMinuteUpdate = g_clock.millis()
 
 	-- private
@@ -254,33 +249,15 @@ function ImpactAnalyser:reset(allTimeDps, allTimeHps)
 	-- Reset session data
 	ImpactAnalyser.sessionDamageTicks = {}
 	ImpactAnalyser.sessionHealingTicks = {}
-	ImpactAnalyser.sessionDPSMinuteData = {}
-	ImpactAnalyser.sessionHPSMinuteData = {}
 	ImpactAnalyser.lastMinuteUpdate = g_clock.millis()
 
 	ImpactAnalyser.healingTotal = 0
 
 	ImpactAnalyser.window.contentsPanel.graphDpsPanel:clear()
-	
-	-- Initialize DPS graph if it doesn't exist
-	if ImpactAnalyser.window.contentsPanel.graphDpsPanel:getGraphsCount() == 0 then
-		ImpactAnalyser.window.contentsPanel.graphDpsPanel:createGraph()
-		ImpactAnalyser.window.contentsPanel.graphDpsPanel:setLineWidth(1, 1)
-		ImpactAnalyser.window.contentsPanel.graphDpsPanel:setLineColor(1, "#f75f5f")
-	end
-	
-	ImpactAnalyser.window.contentsPanel.graphDpsPanel:addValue(1, 0)
+	ImpactAnalyser.window.contentsPanel.graphDpsPanel:addSample(0)
 
 	ImpactAnalyser.window.contentsPanel.graphHealPanel:clear()
-	
-	-- Initialize Heal graph if it doesn't exist
-	if ImpactAnalyser.window.contentsPanel.graphHealPanel:getGraphsCount() == 0 then
-		ImpactAnalyser.window.contentsPanel.graphHealPanel:createGraph()
-		ImpactAnalyser.window.contentsPanel.graphHealPanel:setLineWidth(1, 1)
-		ImpactAnalyser.window.contentsPanel.graphHealPanel:setLineColor(1, "#f75f5f")
-	end
-	
-	ImpactAnalyser.window.contentsPanel.graphHealPanel:addValue(1, 0)
+	ImpactAnalyser.window.contentsPanel.graphHealPanel:addSample(0)
 
 	ImpactAnalyser:updateWindow()
 end
@@ -310,28 +287,9 @@ function ImpactAnalyser:updateWindow(ignoreVisible)
 
 	contentsPanel.targetDps:setText(formatMoney(ImpactAnalyser.targetDPS, ","))
 	-- movido pro check de 15s
-	-- Ensure DPS graph exists before adding value
-	if contentsPanel.graphDpsPanel:getGraphsCount() == 0 then
-		contentsPanel.graphDpsPanel:createGraph()
-		contentsPanel.graphDpsPanel:setLineWidth(1, 1)
-		contentsPanel.graphDpsPanel:setLineColor(1, "#f75f5f")
-	end
-	
-	-- Only add current DPS to graph if in normal mode
-	if not ImpactAnalyser.sessionMode then
-		contentsPanel.graphDpsPanel:addValue(1, curDPS)
-	end
+	contentsPanel.graphDpsPanel:addSample(ImpactAnalyser.sessionMode and valueInSeconds(ImpactAnalyser.damageTicks) or curDPS)
 
-	if ImpactAnalyser.targetDPS == 1 and ImpactAnalyser.curHPS == 0 then
-		ImpactAnalyser.window.contentsPanel.dpsBG.dpsArrow:setMarginLeft(targetMaxMargin / 2)
-	else
-		local target = math.max(1, ImpactAnalyser.targetDPS)
-		local current = curDPS
-		local percent = (current * 71) / target
-		ImpactAnalyser.window.contentsPanel.dpsBG.dpsArrow:setMarginLeft(math.min(targetMaxMargin, math.ceil(percent)))
-	end
-
-	ImpactAnalyser.window.contentsPanel.dpsBG:setTooltip(string.format("Current: %d\nTarget: %d", curDPS, ImpactAnalyser.targetDPS))
+	contentsPanel.dpsGauge:setValues(curDPS, ImpactAnalyser.targetDPS)
 
 	----------------------- DAMAGE TYPE -----------------------------
 	for _, child in pairs(contentsPanel.dmgTypes:getChildren()) do
@@ -386,28 +344,9 @@ function ImpactAnalyser:updateWindow(ignoreVisible)
 
 	contentsPanel.targetHps:setText(formatMoney(ImpactAnalyser.targetHPS, ","))
 	-- movido pro check de 15s
-	-- Ensure Heal graph exists before adding value
-	if contentsPanel.graphHealPanel:getGraphsCount() == 0 then
-		contentsPanel.graphHealPanel:createGraph()
-		contentsPanel.graphHealPanel:setLineWidth(1, 1)
-		contentsPanel.graphHealPanel:setLineColor(1, "#f75f5f")
-	end
-	
-	-- Only add current HPS to graph if in normal mode
-	if not ImpactAnalyser.sessionMode then
-		contentsPanel.graphHealPanel:addValue(1, curHPS)
-	end
+	contentsPanel.graphHealPanel:addSample(ImpactAnalyser.sessionMode and valueInSeconds(ImpactAnalyser.healingTicks) or curHPS)
 
-	if ImpactAnalyser.targetHPS == 1 and ImpactAnalyser.curHPS == 0 then
-		ImpactAnalyser.window.contentsPanel.hpsBG.hpsArrow:setMarginLeft(targetMaxMargin / 2)
-	else
-		local target = math.max(1, ImpactAnalyser.targetHPS)
-		local current = curHPS
-		local percent = (current * 71) / target
-		ImpactAnalyser.window.contentsPanel.hpsBG.hpsArrow:setMarginLeft(math.min(targetMaxMargin, math.ceil(percent)))
-	end
-
-	ImpactAnalyser.window.contentsPanel.hpsBG:setTooltip(string.format("Current: %d\nTarget: %d", curHPS, ImpactAnalyser.targetHPS))
+	contentsPanel.hpsGauge:setValues(curHPS, ImpactAnalyser.targetHPS)
 	
 	-- Update minute data for session tracking
 	ImpactAnalyser:updateMinuteData()
@@ -447,63 +386,12 @@ function ImpactAnalyser:updateMinuteData()
 		minuteDPS = totalDamage / 60 -- Damage per second for that minute
 		minuteHPS = totalHealing / 60 -- Healing per second for that minute
 		
-		-- Add to minute data arrays
-		table.insert(ImpactAnalyser.sessionDPSMinuteData, {
-			timestamp = now,
-			dps = minuteDPS
-		})
-		
-		table.insert(ImpactAnalyser.sessionHPSMinuteData, {
-			timestamp = now,
-			hps = minuteHPS
-		})
-		
-		-- Keep only last 60 minutes of data
-		while #ImpactAnalyser.sessionDPSMinuteData > 60 do
-			table.remove(ImpactAnalyser.sessionDPSMinuteData, 1)
-		end
-		
-		while #ImpactAnalyser.sessionHPSMinuteData > 60 do
-			table.remove(ImpactAnalyser.sessionHPSMinuteData, 1)
-		end
-		
-		-- Update the graphs if we're in session mode
-		if ImpactAnalyser.sessionMode then
-			ImpactAnalyser.window.contentsPanel.graphDpsPanel:addValue(1, minuteDPS)
-			ImpactAnalyser.window.contentsPanel.graphHealPanel:addValue(1, minuteHPS)
-		end
-		
+		-- shown by "Show Session Values"
+		ImpactAnalyser.window.contentsPanel.graphDpsPanel:addSample(minuteDPS, 'session')
+		ImpactAnalyser.window.contentsPanel.graphHealPanel:addSample(minuteHPS, 'session')
+
 		ImpactAnalyser.lastMinuteUpdate = now
 	end
-end
-
-function ImpactAnalyser:updateGraphics()
-	-- desativado
-	if true then
-		return
-	end
-	local curHPS = valueInSeconds(ImpactAnalyser.damageTicks)
-	if not curHPS then curHPS = 0 end
-	ImpactAnalyser.maxDPS = ImpactAnalyser.maxDPS > curHPS and ImpactAnalyser.maxDPS or curHPS
-	-- Ensure DPS graph exists before adding value
-	if ImpactAnalyser.window.contentsPanel.graphDpsPanel:getGraphsCount() == 0 then
-		ImpactAnalyser.window.contentsPanel.graphDpsPanel:createGraph()
-		ImpactAnalyser.window.contentsPanel.graphDpsPanel:setLineWidth(1, 1)
-		ImpactAnalyser.window.contentsPanel.graphDpsPanel:setLineColor(1, "#f75f5f")
-	end
-	ImpactAnalyser.window.contentsPanel.graphDpsPanel:addValue(1, curHPS)
-
-
-	local curHPS = valueInSeconds(ImpactAnalyser.healingTicks)
-	if not curHPS then curHPS = 0 end
-	ImpactAnalyser.maxHPS = ImpactAnalyser.maxHPS > curHPS and ImpactAnalyser.maxHPS or curHPS
-	-- Ensure Heal graph exists before adding value
-	if ImpactAnalyser.window.contentsPanel.graphHealPanel:getGraphsCount() == 0 then
-		ImpactAnalyser.window.contentsPanel.graphHealPanel:createGraph()
-		ImpactAnalyser.window.contentsPanel.graphHealPanel:setLineWidth(1, 1)
-		ImpactAnalyser.window.contentsPanel.graphHealPanel:setLineColor(1, "#f75f5f")
-	end
-	ImpactAnalyser.window.contentsPanel.graphHealPanel:addValue(1, curHPS)
 end
 
 function ImpactAnalyser:addDealDamage(amount, effect)
@@ -542,10 +430,10 @@ function onImpactExtra(mousePosition)
   end
 
   local dpsGaugeVisible = ImpactAnalyser.window.contentsPanel.targetDpsLabel:isVisible()
-  local dpsGraphVisible = ImpactAnalyser.window.contentsPanel.dpsGraphBG:isVisible()
+  local dpsGraphVisible = ImpactAnalyser.window.contentsPanel.graphDpsPanel:isVisible()
   local damageTypesVisible = ImpactAnalyser.window.contentsPanel.damageTypeLabel:isVisible()
   local hpsGaugeVisible = ImpactAnalyser.window.contentsPanel.targetHpsLabel:isVisible()
-  local hpsGraphVisible = ImpactAnalyser.window.contentsPanel.hpsGraphBG:isVisible()
+  local hpsGraphVisible = ImpactAnalyser.window.contentsPanel.graphHealPanel:isVisible()
 
 	local menu = g_ui.createWidget('PopupMenu')
 	menu:setGameMenu(true)
@@ -584,63 +472,10 @@ end
 
 function ImpactAnalyser:toggleSessionMode()
 	ImpactAnalyser.sessionMode = not ImpactAnalyser.sessionMode
-	
-	local horizontalGraphDPS = ImpactAnalyser.window.contentsPanel.graphHorizontal
-	local horizontalGraphHPS = ImpactAnalyser.window.contentsPanel.graphHPSHorizontal
-	
-	if ImpactAnalyser.sessionMode then
-		-- Switch to session mode: change images and show minute-by-minute data
-		horizontalGraphDPS:setImageSource('/images/game/analyzer/graphHorizontal')
-		horizontalGraphHPS:setImageSource('/images/game/analyzer/graphHorizontal')
-		
-		-- Clear and rebuild graphs with session data
-		ImpactAnalyser.window.contentsPanel.graphDpsPanel:clear()
-		ImpactAnalyser.window.contentsPanel.graphHealPanel:clear()
-		
-		if ImpactAnalyser.window.contentsPanel.graphDpsPanel:getGraphsCount() == 0 then
-			ImpactAnalyser.window.contentsPanel.graphDpsPanel:createGraph()
-			ImpactAnalyser.window.contentsPanel.graphDpsPanel:setLineWidth(1, 1)
-			ImpactAnalyser.window.contentsPanel.graphDpsPanel:setLineColor(1, "#f75f5f")
-		end
-		
-		if ImpactAnalyser.window.contentsPanel.graphHealPanel:getGraphsCount() == 0 then
-			ImpactAnalyser.window.contentsPanel.graphHealPanel:createGraph()
-			ImpactAnalyser.window.contentsPanel.graphHealPanel:setLineWidth(1, 1)
-			ImpactAnalyser.window.contentsPanel.graphHealPanel:setLineColor(1, "#f75f5f")
-		end
-		
-		ImpactAnalyser.window.contentsPanel.graphDpsPanel:setCapacity(3600) -- 60 minutes worth of data points
-		ImpactAnalyser.window.contentsPanel.graphHealPanel:setCapacity(3600) -- 60 minutes worth of data points
-		
-		-- Add all historical minute data to graphs
-		for _, minuteData in ipairs(ImpactAnalyser.sessionDPSMinuteData) do
-			ImpactAnalyser.window.contentsPanel.graphDpsPanel:addValue(1, minuteData.dps)
-		end
-		
-		for _, minuteData in ipairs(ImpactAnalyser.sessionHPSMinuteData) do
-			ImpactAnalyser.window.contentsPanel.graphHealPanel:addValue(1, minuteData.hps)
-		end
-		
-		-- If no session data exists yet, add current DPS/HPS to start the graphs properly
-		if #ImpactAnalyser.sessionDPSMinuteData == 0 then
-			local currentDPS = valueInSeconds(ImpactAnalyser.damageTicks) or 0
-			ImpactAnalyser.window.contentsPanel.graphDpsPanel:addValue(1, currentDPS)
-		end
-		
-		if #ImpactAnalyser.sessionHPSMinuteData == 0 then
-			local currentHPS = valueInSeconds(ImpactAnalyser.healingTicks) or 0
-			ImpactAnalyser.window.contentsPanel.graphHealPanel:addValue(1, currentHPS)
-		end
-	else
-		-- Switch back to normal mode: restore original images and continue with existing graphs
-		horizontalGraphDPS:setImageSource('/images/game/analyzer/graphDpsHorizontal')
-		horizontalGraphHPS:setImageSource('/images/game/analyzer/graphDpsHorizontal')
-		
-		ImpactAnalyser.window.contentsPanel.graphDpsPanel:setCapacity(400) -- Default capacity
-		ImpactAnalyser.window.contentsPanel.graphHealPanel:setCapacity(400) -- Default capacity
-		
-		-- Don't clear the graphs - let them continue from where they were before session mode
-		-- The updateWindow() function will continue adding values automatically
+	for _, id in ipairs({ 'graphDpsPanel', 'graphHealPanel' }) do
+		local graph = ImpactAnalyser.window.contentsPanel[id]
+		graph:setSeries(ImpactAnalyser.sessionMode and 'session' or nil)
+		graph:setMinutes(ImpactAnalyser.sessionMode and 60 or 4)
 	end
 end
 
@@ -656,10 +491,10 @@ function ImpactAnalyser:openTargetConfig(isDps)
 	window.onEnter = function()
 		if isDps then
 			local value = window.contentPanel.dps.target:getText()
-			ImpactAnalyser.targetDPS = tonumber(value)
+			ImpactAnalyser.targetDPS = tonumber(value) or 0
 		else
 			local value = window.contentPanel.hps.target:getText()
-			ImpactAnalyser.targetHPS = tonumber(value)
+			ImpactAnalyser.targetHPS = tonumber(value) or 0
 		end
 		window:hide()
 	end
@@ -667,10 +502,10 @@ function ImpactAnalyser:openTargetConfig(isDps)
 	window.contentPanel.ok.onClick = function()
 		if isDps then
 			local value = window.contentPanel.dps.target:getText()
-			ImpactAnalyser.targetDPS = tonumber(value)
+			ImpactAnalyser.targetDPS = tonumber(value) or 0
 		else
 			local value = window.contentPanel.hps.target:getText()
-			ImpactAnalyser.targetHPS = tonumber(value)
+			ImpactAnalyser.targetHPS = tonumber(value) or 0
 		end
 		window:hide()
 	end
@@ -682,7 +517,7 @@ end
 function ImpactAnalyser:setDPSGauge(value, check)
 	ImpactAnalyser.window.contentsPanel.targetDpsLabel:setVisible(value)
 	ImpactAnalyser.window.contentsPanel.targetDps:setVisible(value)
-	ImpactAnalyser.window.contentsPanel.dpsBG:setVisible(value)
+	ImpactAnalyser.window.contentsPanel.dpsGauge:setVisible(value)
 	ImpactAnalyser.window.contentsPanel.dpsLabel:setVisible(value)
 	ImpactAnalyser.window.contentsPanel.dps:setVisible(value)
 	ImpactAnalyser.window.contentsPanel.separatorDps:setVisible(value)
@@ -695,9 +530,7 @@ function ImpactAnalyser:setDPSGauge(value, check)
 end
 
 function ImpactAnalyser:setDPSGraph(value, check)
-	ImpactAnalyser.window.contentsPanel.dpsGraphBG:setVisible(value)
 	ImpactAnalyser.window.contentsPanel.graphDpsPanel:setVisible(value)
-	ImpactAnalyser.window.contentsPanel.graphHorizontal:setVisible(value)
 	ImpactAnalyser.window.contentsPanel.separatorGraphHorizontalDps:setVisible(value)
 
 
@@ -724,7 +557,7 @@ end
 function ImpactAnalyser:setHPSGauge(value, check)
 	ImpactAnalyser.window.contentsPanel.targetHpsLabel:setVisible(value)
 	ImpactAnalyser.window.contentsPanel.targetHps:setVisible(value)
-	ImpactAnalyser.window.contentsPanel.hpsBG:setVisible(value)
+	ImpactAnalyser.window.contentsPanel.hpsGauge:setVisible(value)
 	ImpactAnalyser.window.contentsPanel.hpsLabelGauge:setVisible(value)
 	ImpactAnalyser.window.contentsPanel.hps:setVisible(value)
 	ImpactAnalyser.window.contentsPanel.separatorHps:setVisible(value)
@@ -737,9 +570,7 @@ function ImpactAnalyser:setHPSGauge(value, check)
 end
 
 function ImpactAnalyser:setHPSGraph(value, check)
-	ImpactAnalyser.window.contentsPanel.hpsGraphBG:setVisible(value)
 	ImpactAnalyser.window.contentsPanel.graphHealPanel:setVisible(value)
-	ImpactAnalyser.window.contentsPanel.graphHPSHorizontal:setVisible(value)
 
 	ImpactAnalyser.graphHPSVisible = value
 
@@ -754,13 +585,13 @@ function ImpactAnalyser:checkAnchos()
 	-- update them when the other widgets visibility are updated - also, this is
 	-- also weird once the anchors don't seem to be breaking anytime...
 	if ImpactAnalyser.window.contentsPanel.targetDpsLabel:isVisible() then
-		ImpactAnalyser.window.contentsPanel.dpsGraphBG:addAnchor(AnchorTop, 'separatorDps', AnchorBottom)
+		ImpactAnalyser.window.contentsPanel.graphDpsPanel:addAnchor(AnchorTop, 'separatorDps', AnchorBottom)
 	else
-		ImpactAnalyser.window.contentsPanel.dpsGraphBG:addAnchor(AnchorTop, 'separatorAllTimeHigh', AnchorBottom)
+		ImpactAnalyser.window.contentsPanel.graphDpsPanel:addAnchor(AnchorTop, 'separatorAllTimeHigh', AnchorBottom)
 	end
 
 	-- dps graph
-	if ImpactAnalyser.window.contentsPanel.dpsGraphBG:isVisible() then
+	if ImpactAnalyser.window.contentsPanel.graphDpsPanel:isVisible() then
 		ImpactAnalyser.window.contentsPanel.damageTypeLabel:addAnchor(AnchorTop, 'separatorGraphHorizontalDps', AnchorBottom)
 	elseif ImpactAnalyser.window.contentsPanel.targetDpsLabel:isVisible() then
 		ImpactAnalyser.window.contentsPanel.damageTypeLabel:addAnchor(AnchorTop, 'separatorDps', AnchorBottom)
@@ -771,7 +602,7 @@ function ImpactAnalyser:checkAnchos()
 	-- damage type
 	if ImpactAnalyser.window.contentsPanel.damageTypeLabel:isVisible() then
 		ImpactAnalyser.window.contentsPanel.healingLabel:addAnchor(AnchorTop, 'separatorDmgType', AnchorBottom)
-	elseif ImpactAnalyser.window.contentsPanel.dpsGraphBG:isVisible() then
+	elseif ImpactAnalyser.window.contentsPanel.graphDpsPanel:isVisible() then
 		ImpactAnalyser.window.contentsPanel.healingLabel:addAnchor(AnchorTop, 'separatorGraphHorizontalDps', AnchorBottom)
 	elseif ImpactAnalyser.window.contentsPanel.targetDpsLabel:isVisible() then
 		ImpactAnalyser.window.contentsPanel.healingLabel:addAnchor(AnchorTop, 'separatorDps', AnchorBottom)
@@ -781,9 +612,9 @@ function ImpactAnalyser:checkAnchos()
 
 	-- heal gauge
 	if ImpactAnalyser.window.contentsPanel.targetHpsLabel:isVisible() then
-		ImpactAnalyser.window.contentsPanel.hpsGraphBG:addAnchor(AnchorTop, 'separatorHps', AnchorBottom)
+		ImpactAnalyser.window.contentsPanel.graphHealPanel:addAnchor(AnchorTop, 'separatorHps', AnchorBottom)
 	else
-		ImpactAnalyser.window.contentsPanel.hpsGraphBG:addAnchor(AnchorTop, 'separatorAllTimeHighHealing', AnchorBottom)
+		ImpactAnalyser.window.contentsPanel.graphHealPanel:addAnchor(AnchorTop, 'separatorAllTimeHighHealing', AnchorBottom)
 	end
 end
 

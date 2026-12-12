@@ -180,7 +180,6 @@ function UIScrollBar.create()
     scrollbar.invertedView = true
     scrollbar.shiftIncrement = 10
     scrollbar.ctrlIncrement = 100
-    scrollbar.autoPressDelay = 30
     return scrollbar
 end
 
@@ -215,13 +214,21 @@ function UIScrollBar:onSetup()
             if parent.defaultScroll then self:setDefaultScroll() end
         end
     end
-    g_mouse.bindAutoPress(self:getChildById('decrementButton'), function()
-        self:onDecrement()
-    end, 250, nil, self.autoPressDelay)
-
-    g_mouse.bindAutoPress(self:getChildById('incrementButton'), function()
-        self:onIncrement()
-    end, 250, nil, self.autoPressDelay)
+    -- TibiaSlider has TibiaAutorepeatIconButton at the ends, the scroll bars a button with autoRepeat
+    local function bindArrow(id, trigger)
+        local button = self:getChildById(id)
+        if UIAutorepeatIconButton and button:getClassName() == 'UIAutorepeatIconButton' then
+            button.onTrigger = trigger
+        else
+            g_mouse.bindAutoRepeat(button, trigger, true)
+        end
+    end
+    bindArrow('decrementButton', function(_, modifiers)
+        self:onDecrement(modifiers)
+    end)
+    bindArrow('incrementButton', function(_, modifiers)
+        self:onIncrement(modifiers)
+    end)
 
     g_mouse.bindPressMove(sliderButton, function(mousePos, mouseMoved)
         if self.canChangeValue and not signalcall(self.canChangeValue, self) then
@@ -308,35 +315,31 @@ function UIScrollBar:onStyleApply(styleName, styleNode)
             self.ctrlIncrement = value
         elseif name == 'shift-increment' then
             self.shiftIncrement = value
-        elseif name == 'auto-press-delay' then
-            self.autoPressDelay = value
         end
     end
 end
 
-function UIScrollBar:onDecrement()
-    local count = self.incrementValue
-    if g_keyboard.isShiftPressed() and g_keyboard.isCtrlPressed() then
-        count = 1000
-    elseif g_keyboard.isCtrlPressed() then
-        count = self.ctrlIncrement
-    elseif g_keyboard.isShiftPressed() then
-        count = self.shiftIncrement
+-- modifiers: the keys of the click (0 in the repetitions of a held arrow); without it, the keys held now
+local function getArrowStep(self, modifiers)
+    local ctrl, shift
+    if modifiers then
+        ctrl = bit.band(modifiers, KeyboardCtrlModifier) ~= 0
+        shift = bit.band(modifiers, KeyboardShiftModifier) ~= 0
+    else
+        ctrl, shift = g_keyboard.isCtrlPressed(), g_keyboard.isShiftPressed()
     end
-
-    self:decrement(count)
+    if ctrl and shift then
+        return 1000
+    end
+    return ctrl and self.ctrlIncrement or shift and self.shiftIncrement or self.incrementValue
 end
 
-function UIScrollBar:onIncrement()
-    local count = self.incrementValue
-    if g_keyboard.isShiftPressed() and g_keyboard.isCtrlPressed() then
-        count = 1000
-    elseif g_keyboard.isCtrlPressed() then
-        count = self.ctrlIncrement
-    elseif g_keyboard.isShiftPressed() then
-        count = self.shiftIncrement
-    end
-    self:increment(count)
+function UIScrollBar:onDecrement(modifiers)
+    self:decrement(getArrowStep(self, modifiers))
+end
+
+function UIScrollBar:onIncrement(modifiers)
+    self:increment(getArrowStep(self, modifiers))
 end
 
 function UIScrollBar:decrement(count)

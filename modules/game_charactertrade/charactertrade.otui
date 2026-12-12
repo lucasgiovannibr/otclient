@@ -203,31 +203,6 @@ CharacterTradeEntry < UIButton
     image-clip: 0 0 10 10
     phantom: true
 
-// a day of the calendar: the number sits at the top left
-CharacterTradeDay < UIButton
-  size: 35 25
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  text-align: topleft
-  text-offset: -1 0
-  background-color: #484848
-
-  $hover:
-    background-color: #505050
-
-  $disabled:
-    color: #747474
-    background-color: #484848
-
-  $checked:
-    background-color: #575757
-    color: #ffffff
-
-CharacterTradeWeekday < TibiaText
-  size: 35 15
-  text-align: center
-  background-color: #363636
-
 // the search line of the two list selectors: the clear button sits inside the field
 CharacterTradeSearch < UIWidget
   height: 19
@@ -525,15 +500,25 @@ CharacterTradeWindow < NewMainWindow
         color: #c0c0c0
         text-align: top
 
-      SunkenBox
+      // TibiaCalendarDatePicker: month line of 20 and the TibiaCalendar inside a frame of 250
+      TibiaFrame1PixelDown
         id: calendar
-        size: 253 193
+        size: 250 193
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
         margin-top: 47
-        background-color: #2c2c2c
 
-        Button
+        UIWidget
+          id: navigation
+          height: 20
+          anchors.top: parent.top
+          anchors.left: parent.left
+          anchors.right: parent.right
+          margin: 1 1 0 1
+          background-color: $tableview-item-background
+          phantom: true
+
+        TibiaButton
           id: previousMonth
           size: 35 20
           anchors.top: parent.top
@@ -544,7 +529,10 @@ CharacterTradeWindow < NewMainWindow
           icon-align: center
           @onClick: modules.game_charactertrade.changeMonth(-1)
 
-        Button
+          $disabled:
+            icon: /images/icons/icon-arrow-disabled
+
+        TibiaButton
           id: nextMonth
           size: 35 20
           anchors.top: parent.top
@@ -555,47 +543,20 @@ CharacterTradeWindow < NewMainWindow
           icon-align: center
           @onClick: modules.game_charactertrade.changeMonth(1)
 
-        Label
+          $disabled:
+            icon: /images/icons/icon-arrow-right-disabled
+
+        TibiaText
           id: month
-          anchors.top: parent.top
-          anchors.left: previousMonth.right
-          anchors.right: nextMonth.left
-          margin-top: 1
-          margin-left: 1
-          margin-right: 1
-          height: 20
-          font: Verdana Bold-11px
-          color: #c0c0c0
+          anchors.fill: navigation
           text-align: center
-          background-color: #363636
+          phantom: true
 
-        Panel
-          id: weekdays
-          anchors.top: month.bottom
-          anchors.left: parent.left
-          anchors.right: parent.right
-          margin-top: 1
-          margin-left: 1
-          margin-right: 1
-          height: 15
-          layout:
-            type: grid
-            cell-size: 35 15
-            cell-spacing: 1
-            num-columns: 7
-
-        Panel
+        TibiaCalendar
           id: days
-          anchors.top: weekdays.bottom
-          anchors.bottom: parent.bottom
-          anchors.left: parent.left
-          anchors.right: parent.right
-          margin: 1
-          layout:
-            type: grid
-            cell-size: 35 25
-            cell-spacing: 1
-            num-columns: 7
+          weekday-format: short
+          anchors.fill: parent
+          margin: 21 1 1 1
 
       QtComboBox
         id: hour

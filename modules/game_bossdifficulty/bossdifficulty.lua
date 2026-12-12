@@ -24,10 +24,9 @@ local ACTION_SELECT = 2
 
 local PITY_SCALE = 1000 -- the official client divides the u32 by 1000.0
 
--- plate (player1..player5, left to right) that shows each string of the packet. ASSUMED(15.40): in the official window with
--- one player on the lever the name is in the bottom centre plate, so the first string goes there.
-local PLATE_OF_STRING = { 3, 1, 2, 4, 5 }
-local PLATE_NAME_WIDTH = 138
+-- plate (player1..player5, left to right) that shows each string of the packet, from BossDifficultySelectionDialog.qml:
+-- playerNames[0] bottom centre, [1] upper left, [2] upper right, [3] lower left, [4] lower right.
+local PLATE_OF_STRING = { 3, 1, 5, 2, 4 }
 local COLOR_COOLDOWN_BORDER = '#d33c3c'
 
 local FLAME_FRAMES = 9 -- animation-fire-bowl.png (288x48): 9 frames of 32x48 (measured on the opaque columns)
@@ -103,22 +102,6 @@ local function startFlames()
     end, FLAME_INTERVAL)
 end
 
--- a name wider than the plate is cut with "..." as in the official window
-local function fitName(label, name)
-    label:setText(name)
-    if name == '' or label:getTextSize().width <= PLATE_NAME_WIDTH then
-        return
-    end
-    local cut = name
-    while #cut > 1 do
-        cut = cut:sub(1, #cut - 1)
-        label:setText(cut .. '...')
-        if label:getTextSize().width <= PLATE_NAME_WIDTH then
-            return
-        end
-    end
-end
-
 local function drawBoss(content)
     local raceData = state.bossId and g_things.getRaceData and g_things.getRaceData(state.bossId)
     local name = ''
@@ -165,9 +148,8 @@ local function draw()
         if cooldown then
             cooldownNames[#cooldownNames + 1] = name
         end
-        fitName(plate.name, name)
+        plate:setText(name)
         plate:setEnabled(not cooldown)
-        plate.name:setColor(cooldown and '#707070' or '#c0c0c0')
         plate:setBorderWidth(cooldown and 1 or 0)
         plate:setBorderColor(COLOR_COOLDOWN_BORDER)
     end

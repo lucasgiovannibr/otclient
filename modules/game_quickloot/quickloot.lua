@@ -37,22 +37,12 @@ end
 
 function quickLootController:onTerminate()
     Keybind.delete("Loot", "Quick Loot Nearby Corpses")
-    if QuickLoot.mouseGrabberWidget then
-        QuickLoot.mouseGrabberWidget:destroy()
-        QuickLoot.mouseGrabberWidget = nil
-    end
+    TargetSelection.cancel(QuickLoot.onItemChosen)
 
     QuickLoot = {}
 end
 
 function quickLootController:onGameStart()
-    if not QuickLoot.mouseGrabberWidget then
-        QuickLoot.mouseGrabberWidget = g_ui.createWidget("UIWidget")
-    end
-    QuickLoot.mouseGrabberWidget:setVisible(false)
-    QuickLoot.mouseGrabberWidget:setFocusable(false)
-
-    QuickLoot.mouseGrabberWidget.onMouseRelease = QuickLoot.onChooseItem
     QuickLoot.lastSelectBag = nil
     QuickLoot.ErrorWindow = nil
 
@@ -375,16 +365,8 @@ function QuickLoot.Define()
     end
 
     function QuickLoot:chooseItem()
-        if g_ui.isMouseGrabbed() then
+        if not TargetSelection.start(QuickLoot.onItemChosen) then
             return
-        end
-
-        QuickLoot.mouseGrabberWidget:grabMouse()
-        -- Use native cursor when enabled, otherwise use custom cursor
-        if modules.client_options and modules.client_options.getOption('nativeCursor') then
-            g_window.setSystemCursor('cross')
-        else
-            g_mouse.pushCursor("target")
         end
 
         QuickLoot.lastSelectBag = self:getParent()
@@ -398,65 +380,35 @@ function QuickLoot.Define()
         quickLootController.ui:show()
     end
 
-    function QuickLoot:onChooseItem(mousePosition, mouseButton)
-        local item
-
-        if mouseButton == MouseLeftButton then
-            local clickedWidget = modules.game_interface.getRootPanel():recursiveGetChildByPos(mousePosition, false)
-
-            if clickedWidget then
-                if clickedWidget:getClassName() == "UIGameMap" then
-                    local tile = clickedWidget:getTile(mousePosition)
-
-                    if tile then
-                        local thing = tile:getTopMoveThing()
-
-                        if thing and thing:isContainer() then
-                            item = thing
-                        else
-                            QuickLoot.ErrorWindow = displayGeneralBox(tr("Invalid Loot Container"), tr(
-                                "You can only select containers you carry in your inventory."), {
-                                {
-                                    text = tr("Ok"),
-                                    callback = QuickLoot.confirmError
-                                },
-                                anchor = AnchorHorizontalCenter
-                            })
-                        end
-                    end
-                elseif clickedWidget:getClassName() == "UIItem" and not clickedWidget:isVirtual() then
-                    if clickedWidget:getItem() and clickedWidget:getItem():isContainer() then
-                        item = clickedWidget:getItem()
-                        g_game.openContainerQuickLoot(QuickLoot.actionsId, QuickLoot.lastSelectBag:getId(),
-                            item:getPosition(), item:getId(), item:getStackPos())
-                    else
-                        QuickLoot.ErrorWindow = displayGeneralBox(tr("Invalid Loot Container"), tr(
-                            "You can only select containers you carry in your inventory."), {
-                            {
-                                text = tr("Ok"),
-                                callback = QuickLoot.confirmError
-                            },
-                            anchor = AnchorHorizontalCenter
-                        })
-                    end
-                end
-            end
+    function QuickLoot.onItemChosen(target)
+        if not quickLootController.ui or not g_game.isOnline() then
+            return
         end
-
-        if item then
-            QuickLoot.lastSelectBag.item:setItem(item)
+        -- a click on anything else, or a cancelled selection, only brings the window back
+        if not target or target.kind == "creature" then
             quickLootController.ui:show()
+            return
         end
 
-        -- Restore cursor
-        if modules.client_options and modules.client_options.getOption('nativeCursor') then
-            g_window.restoreMouseCursor()
-        else
-            g_mouse.popCursor("target")
+        local item = target.item or target.tile:getTopMoveThing()
+        if not item or not item:isContainer() then
+            QuickLoot.ErrorWindow = displayGeneralBox(tr("Invalid Loot Container"), tr(
+                "You can only select containers you carry in your inventory."), {
+                {
+                    text = tr("Ok"),
+                    callback = QuickLoot.confirmError
+                },
+                anchor = AnchorHorizontalCenter
+            })
+            return
         end
-        self:ungrabMouse()
 
-        return true
+        if target.kind == "item" then
+            g_game.openContainerQuickLoot(QuickLoot.actionsId, QuickLoot.lastSelectBag:getId(),
+                item:getPosition(), item:getId(), item:getStackPos())
+        end
+        QuickLoot.lastSelectBag.item:setItem(item)
+        quickLootController.ui:show()
     end
 
     function QuickLoot:openContainer()

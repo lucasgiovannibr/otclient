@@ -1367,8 +1367,7 @@ CharmIconBox < UIWidget
     anchors.centerIn: parent
     size: 40 40
 
-CharmCreatureBox < TibiaFrame1PixelDown
-  background-color: #404040
+CharmCreatureBox < TibiaSunkenRectangle
   phantom: true
 
   UICreature

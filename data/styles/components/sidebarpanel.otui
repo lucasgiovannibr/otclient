@@ -1,0 +1,18 @@
+// TibiaSidebarPanel (QML 0x1c727f0): bloco do painel principal direito (minimapa, vida e mana, inventario, Store e
+// botoes). Arrasta-se so para cima e para baixo e troca de lugar com o vizinho; Lua em
+// corelib/ui/uisidebarpanel.lua. O fundo so aparece enquanto arrasta (parado, quem desenha e a moldura da coluna)
+// e na visao estendida, em que o bloco fica solto. A tela da `&panelHeight` e `height`.
+TibiaSidebarPanel < UIMiniWindow
+  __class: UISidebarPanel
+  draggable: true
+  phantom: false
+  focusable: false
+  &moveOnlyToMain: true
+
+  UIWidget
+    id: background
+    anchors.fill: parent
+    image-source: /images/ui/background
+    image-repeated: true
+    phantom: true
+    visible: false

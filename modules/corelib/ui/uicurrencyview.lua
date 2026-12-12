@@ -2,6 +2,8 @@
 -- TibiaCurrencyView (data/styles/components/currencyview.otui): value box with the currency icon, as the official
 -- TibiaCurrencyView: price on the widget text, icon by iconId with the currency name as tooltip, red text when
 -- tooLowBalance, the text+icon row at the right (rightAligned) or centred.
+-- setBasePrice(text) is the sale of the official one (price + discountPrice): the old price struck out before the
+-- widget text, which stays the price to pay; nil takes it away.
 -- Style keys: "icon-id: GoldCoin", "right-aligned: true", "too-low-balance: true".
 UICurrencyView = extends(UIWidget, 'UICurrencyView')
 
@@ -32,8 +34,12 @@ CurrencyDetails = {
     LunarAscensionOrbs = { '/images/icons/icon_lunar_ascension_orb_currency', 'Lunar Ascension Orbs' },
 }
 
--- the text ends this far from the icon (the measured Character Trade balance: icon 12 px at 3 px, text at 17 px)
-local TEXT_TO_ICON = 2
+-- the last digit ends 1 px before the icon and starts 7 px under the top of the box (official prints of the Store, Forge
+-- and Wheel)
+local TEXT_TO_ICON = 1
+local TEXT_TOP = 1
+-- official Layout.leftMargin of discountPriceText: marginRelated
+local BASE_TO_PRICE = 5
 
 function UICurrencyView.create()
     local view = UICurrencyView.internalCreate()
@@ -71,6 +77,41 @@ function UICurrencyView:setTooLowBalance(tooLow)
     self:setOn(tooLow)
 end
 
+-- price before a sale, or nil; the box shows it only when it differs from the price
+function UICurrencyView:setBasePrice(text)
+    self.basePriceText = text
+    if text and not self:getChildById('basePrice') then
+        local base = g_ui.createWidget('TibiaStrikeoutText', self)
+        base:setId('basePrice')
+        base:setPhantom(true)
+        base:addAnchor(AnchorRight, 'parent', AnchorRight)
+        base:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
+        base:setMarginTop(TEXT_TOP)
+    end
+    self:updateLayout()
+end
+
+function UICurrencyView:getBasePrice()
+    return self.basePriceText
+end
+
+-- places the old price before the row (its right edge rowWidth from the right of the box) and returns the width it
+-- takes; official elide ElideRight when it does not fit
+local function layoutBasePrice(view, room)
+    local base = view:getChildById('basePrice')
+    if not base then
+        return 0
+    end
+    local text = view.basePriceText
+    local shown = text ~= nil and text ~= view:getText()
+    base:setVisible(shown)
+    if not shown then
+        return 0
+    end
+    base:setElidedText(text, room)
+    return base:getTextSize().width + BASE_TO_PRICE
+end
+
 -- the official row is price + icon; the text is the widget text, so only its offset moves
 function UICurrencyView:updateLayout()
     local icon = self:getChildById('icon')
@@ -80,18 +121,27 @@ function UICurrencyView:updateLayout()
     local margin = 3
     local iconWidth = icon:isVisible() and icon:getImageTextureWidth() or 0
     local iconBlock = iconWidth > 0 and iconWidth + TEXT_TO_ICON or 0
+    local textWidth = self:getTextSize().width
+    local baseWidth = layoutBasePrice(self, self:getWidth() - 2 * margin - iconBlock - textWidth - BASE_TO_PRICE)
+    local base = self:getChildById('basePrice')
     if self.rightAligned then
-        self:setTextAlign(AlignRight)
-        self:setTextOffset({ x = -(margin + iconBlock), y = 0 })
+        self:setTextAlign(AlignRightCenter)
+        self:setTextOffset({ x = -(margin + iconBlock), y = TEXT_TOP })
         icon:setMarginRight(margin)
+        if base then
+            base:setMarginRight(margin + iconBlock + textWidth + BASE_TO_PRICE)
+        end
         return
     end
-    local textWidth = self:getTextSize().width
-    local rowWidth = textWidth + iconBlock
+    local rowWidth = baseWidth + textWidth + iconBlock
     local left = math.max(margin, math.floor((self:getWidth() - rowWidth) / 2))
-    self:setTextAlign(AlignLeft)
-    self:setTextOffset({ x = left, y = 0 })
-    icon:setMarginRight(math.max(margin, self:getWidth() - left - rowWidth))
+    self:setTextAlign(AlignLeftCenter)
+    self:setTextOffset({ x = left + baseWidth, y = TEXT_TOP })
+    local right = math.max(margin, self:getWidth() - left - rowWidth)
+    icon:setMarginRight(right)
+    if base then
+        base:setMarginRight(right + iconBlock + textWidth + BASE_TO_PRICE)
+    end
 end
 
 -- the style is read before the children exist: apply the icon once they do
@@ -231,7 +281,7 @@ function UICurrentBalanceView:fitBalanceText(value, maximum, separator)
         return maximum and (v .. (separator or ' / ') .. groupThousands(maximum)) or v
     end
     local icon = self:getChildById('icon')
-    local room = self:getWidth() - 6 - (icon and icon:isVisible() and icon:getImageTextureWidth() + 2 or 0)
+    local room = self:getWidth() - 6 - (icon and icon:isVisible() and icon:getImageTextureWidth() + TEXT_TO_ICON or 0)
     local candidates = { groupThousands(value) }
     if not maximum and math.abs(value) >= 10000 then
         candidates[#candidates + 1] = groupThousands(value / 1000) .. 'k'

@@ -204,13 +204,12 @@ Window
     !text: tr('History')
     visible: false
 
-    TibiaFrame1PixelDown
+    TibiaSunkenRectangle
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 22
       margin-left: 6
       size: 571 312
-      background-color: #404040
 
       BlessHistoryRow
         id: header

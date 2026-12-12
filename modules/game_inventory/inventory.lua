@@ -285,8 +285,19 @@ local function placeCombatControls()
     offPanel.stop:setSize({ width = 42, height = 13 })
 end
 
+-- official minimizedInventoryDropArea: slotDragDropped(0). ASSUMED(15.40): slot 0 goes in the move packet as the
+-- inventory position, "any place" (the Canary calls it "drop to capacity window")
+local function dropOnShrunkInventory(_, item)
+    local anywhere = { x = 65535, y = InventorySlotOther, z = 0 }
+    if item:getCount() > 1 then
+        modules.game_interface.moveStackableItem(item, anywhere)
+    else
+        g_game.move(item, anywhere, 1)
+    end
+end
 
 function inventoryController:onInit()
+    inventoryController.ui.offPanel.soulAndCapacity.dropArea.onObjectDropped = dropOnShrunkInventory
     refreshInventory_panel()
     local ui = getInventoryUi()
 
@@ -546,7 +557,7 @@ function extendedView(extendedView)
         end
         inventoryController.ui:show()
     end
-    inventoryController.ui.moveOnlyToMain = not extendedView
+    inventoryController.ui:setFreeMoving(extendedView)
 
 end
 

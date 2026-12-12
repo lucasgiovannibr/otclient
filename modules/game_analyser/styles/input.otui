@@ -91,35 +91,15 @@ MiniWindow
       anchors.right: parent.right
       margin-top: 10
 
-    UIWidget
-      id: dpsGraphBG
-      size: 133 82
-      image-auto-resize: true
-      image-source: /images/game/analyzer/dpsGraphBG
-      anchors.top: prev.bottom
-      anchors.left: parent.left
-      margin-left: 15
-      margin-top: 5
-
-    UIGraph
+    TibiaGraph
       id: graphPanel
-      capacity: 400
-      background-color: #383636
-      color: red
-      size: 129 83
-      show-labels: false
-      anchors.top: prev.top
-      anchors.left: prev.left
-      image-source: /images/game/analyzer/dpsGraphBG
-
-    UIWidget
-      id: horizontalGraph
-      size: 141 9
-      image-auto-resize: true
-      image-source: /images/game/analyzer/graphDpsHorizontal
+      !y-label: tr('DPS')
+      !x-label: tr('Minutes')
+      minutes: 4
+      label-count-y: 4
       anchors.top: prev.bottom
       anchors.left: parent.left
-      margin-left: 8
+      anchors.right: parent.right
       margin-top: 5
 
     HorizontalSeparator

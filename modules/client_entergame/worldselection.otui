@@ -75,14 +75,13 @@ WorldSelectionPanel < TitledBox
     margin-top: 22
     margin-left: 331
 
-  SunkenBox
+  TibiaSunkenRectangle
     id: worldListFrame
     size: 139 150
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 51
     margin-left: 4
-    background-color: #404040
 
   TextList
     id: worldList

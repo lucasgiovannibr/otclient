@@ -81,3 +81,21 @@ function UIIconButton:onStyleApply(styleName, node)
     end
     self:updateIconSource()
 end
+
+-- @docclass
+-- TibiaAutorepeatIconButton (data/styles/components/iconbutton.otui): icon button that repeats while held, as the
+-- official TibiaAutorepeatIconButton.qml (350 ms, then every 60 ms; see g_mouse.bindAutoRepeat).
+--   button.onTrigger(button, modifiers)   official triggerFunction: the click (with the keys held) and each
+--                                         repetition (modifiers 0)
+UIAutorepeatIconButton = extends(UIIconButton, 'UIAutorepeatIconButton')
+
+function UIAutorepeatIconButton.create()
+    local button = UIAutorepeatIconButton.internalCreate()
+    button:setFocusable(false)
+    button:setClickSound(2774)
+    button.cursorPushed = false
+    g_mouse.bindAutoRepeat(button, function(self, modifiers)
+        signalcall(self.onTrigger, self, modifiers)
+    end)
+    return button
+end

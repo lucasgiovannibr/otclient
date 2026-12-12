@@ -21,10 +21,22 @@ function terminate()
 end
 
 function destroyWindows()
-    for _, window in pairs(windows) do
+    -- a new list first: destroying a window changes the current one
+    local open = windows
+    windows = {}
+    for _, window in ipairs(open) do
         window:destroy()
     end
-    windows = {}
+end
+
+-- whoever destroys the window, the list forgets it
+local function track(window)
+    table.insert(windows, window)
+    connect(window, {
+        onDestroy = function()
+            table.removevalue(windows, window)
+        end
+    })
 end
 
 local MONTHS = { 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec' }
@@ -173,7 +185,6 @@ function onGameEditText(id, itemId, maxLength, text, writer, time, recentlyTrade
 
     local function destroy()
         textWindow:destroy()
-        table.removevalue(windows, textWindow)
     end
 
     local doneFunc = function()
@@ -200,7 +211,7 @@ function onGameEditText(id, itemId, maxLength, text, writer, time, recentlyTrade
 
     textWindow.onEscape = destroy
 
-    table.insert(windows, textWindow)
+    track(textWindow)
 end
 
 function onGameEditList(id, doorId, text)
@@ -226,7 +237,6 @@ function onGameEditList(id, doorId, text)
 
     local function destroy()
         textWindow:destroy()
-        table.removevalue(windows, textWindow)
     end
 
     local doneFunc = function()
@@ -238,5 +248,5 @@ function onGameEditList(id, doorId, text)
     cancelButton.onClick = destroy
     textWindow.onEscape = destroy
 
-    table.insert(windows, textWindow)
+    track(textWindow)
 end

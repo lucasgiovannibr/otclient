@@ -1,0 +1,51 @@
+// TibiaGraph (QML 0x1c38510): grafico de linha com grade, escalas e nomes dos eixos. O tempo fica no eixo x, em
+// minutos, com 0 = agora. Lua em corelib/ui/uitibiagraph.lua (addSample, setSeries, setMinutes, setScale, clear).
+//   y-label, x-label: nomes dentro da grade      minutes: largura da janela de tempo
+//   label-count-x, label-count-y: quantas linhas e numeros em cada eixo
+TibiaGraphText < UILabel
+  font: $graph-font
+  color: $graph-text-color
+  phantom: true
+  focusable: false
+  text-auto-resize: true
+
+TibiaGraphRotatedText < TibiaGraphText
+  rotation: -90
+
+TibiaGraphGridLine < UIWidget
+  background-color: $graph-grid-color
+  phantom: true
+  focusable: false
+
+TibiaGraph < UIWidget
+  __class: UITibiaGraph
+  size: $graph-size
+  focusable: false
+  line-color: $graph-line-color
+  line-width: $graph-line-width
+
+  UIWidget
+    id: backdrop
+    anchors.left: parent.left
+    anchors.top: parent.top
+    image-source: $graph-backdrop
+    image-repeated: true
+    phantom: true
+    focusable: false
+
+  TibiaGraphRotatedText
+    id: yTitle
+    anchors.left: parent.left
+    anchors.top: parent.top
+
+  TibiaGraphText
+    id: xTitle
+    anchors.left: parent.left
+    anchors.top: parent.top
+
+  UIGraph
+    id: line
+    anchors.left: parent.left
+    anchors.top: parent.top
+    phantom: true
+    focusable: false

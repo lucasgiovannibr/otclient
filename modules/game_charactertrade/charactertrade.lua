@@ -30,7 +30,6 @@ local state
 
 local MONTHS = { 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
     'November', 'December' }
-local WEEKDAYS = { 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun' }
 
 local function newState()
     return {
@@ -702,26 +701,19 @@ local function drawCalendar()
     calendar.previousMonth:setEnabled(selecting.month > monthIndex(base.minimumEnd))
     calendar.nextMonth:setEnabled(selecting.month < monthIndex(base.maximumEnd))
 
-    -- six weeks from the Monday of the week of day 1
-    local first = os.time({ year = year, month = month, day = 1, hour = 12, min = 0, sec = 0 })
-    local day = first - ((os.date('*t', first).wday + 5) % 7) * 24 * 3600
     local firstAllowed, lastAllowed = dayStart(base.minimumEnd), dayStart(base.maximumEnd)
-    calendar.days:destroyChildren()
-    for _ = 1, 42 do
-        local noon = dayNoon(day)
-        local cell = g_ui.createWidget('CharacterTradeDay', calendar.days)
-        cell:setText(tostring(os.date('*t', noon).day))
+    calendar.days:setMonth(year, month, function(noon, _, cell)
         local start = dayStart(noon)
-        cell:setEnabled(start >= firstAllowed and start <= lastAllowed)
-        cell:setChecked(noon == selecting.day)
+        local valid = start >= firstAllowed and start <= lastAllowed
+        cell:setPickable(valid)
         cell.onClick = function()
             selecting.day = noon
             selecting.month = monthIndex(noon)
             drawCalendar()
             drawFooter()
         end
-        day = noon + 24 * 3600
-    end
+        return { valid = valid, selected = start == dayStart(selecting.day) }
+    end)
 end
 
 function changeMonth(delta)
@@ -917,9 +909,6 @@ function show()
     lower.argumentSelector.search.clear.onClick = function() lower.argumentSelector.search.filter:setText('') end
 
     local dateSelector = lower.dateSelector
-    for _, weekday in ipairs(WEEKDAYS) do
-        g_ui.createWidget('CharacterTradeWeekday', dateSelector.calendar.weekdays):setText(tr(weekday))
-    end
     for hour = 0, 23 do
         dateSelector.hour:addOption(string.format('%02d', hour), hour)
     end

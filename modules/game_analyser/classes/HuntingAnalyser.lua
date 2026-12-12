@@ -79,7 +79,7 @@ local valueInSeconds = function(t)
 			table.remove(t, 1)
 		end
     end
-    return math.ceil(d/((now-time)/1000))
+    return math.ceil(d / math.max(1, (now - time) / 1000))
 end
 
 if not HuntingAnalyser then

@@ -267,7 +267,7 @@ DepotSearchWindow < MiniWindow
         margin-left: 5
         width: 100
 
-      TibiaFrame1PixelDown
+      TibiaSunkenRectangle
         id: itemsFrame
         anchors.top: parent.top
         anchors.left: parent.left
@@ -276,7 +276,6 @@ DepotSearchWindow < MiniWindow
         margin-top: 179
         margin-left: 4
         margin-right: 4
-        background-color: #404040
 
       UIWidget
         id: itemsPanel
@@ -395,6 +394,13 @@ DepotSearchWindow < MiniWindow
         scroll-bar: true
         scroll-bar-step: 36
         scroll-bar-margin: -3 0 -1
+
+      // objects only go out of here (official: red outline over the list)
+      TibiaObjectDropArea
+        id: dropArea
+        anchors.fill: detailFrame
+        margin: 1
+        accepts: false
 
       // inside the frame, so its right edge stays visible
     UIWidget

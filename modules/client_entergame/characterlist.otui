@@ -447,24 +447,12 @@ MainWindow
       anchors.right: parent.right
       margin-right: 20
 
-    UILabel
+    TibiaClickableLink
       id: premiumBenefitsFooter
       !text: tr('... and many more!')
       anchors.left: parent.left
       anchors.bottom: parent.bottom
-      text-auto-resize: true
-      font: Verdana Bold-11px
-      color: #c0c0c0
-      phantom: false
       @onClick: onPremiumButtonClick(self)
-
-      UIWidget
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: 1
-        background-color: #c0c0c0
-        phantom: true
 
   HorizontalSeparator
     id: bottomSeparator

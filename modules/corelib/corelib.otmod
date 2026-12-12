@@ -15,6 +15,7 @@ Module
 
     dofile 'const'
     dofile 'util'
+    dofile 'servertime'
     dofile 'globals'
     dofile 'config'
     dofile 'settings'

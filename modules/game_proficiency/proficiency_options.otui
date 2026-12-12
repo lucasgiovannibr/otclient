@@ -1,5 +1,5 @@
 // "Perk Shaping Options": table of every option with its effect at rank 0 and rank 10, laid out from the official 15.40
-// print (scaled to the native size, ~0.6): search field with clear button, header row, rows of 138px (name over the gold
+// print (scaled to the native size, ~0.6): search field with clear button, header row, rows of 119px (name over the gold
 // framed icon, effect cells) and Close. Coordinates are relative to the window padding (4px sides, 17px title).
 ProficiencyOptionCell < UIWidget
   background-color: #363636
@@ -12,7 +12,8 @@ ProficiencyOptionCell < UIWidget
   text-offset: 7 8
 
 ProficiencyOptionRow < UIWidget
-  height: 138
+  // QML: defaultTextLineHeight + marginRelated + icone de 96 + marginRelated
+  height: 119
 
   ProficiencyOptionCell
     id: perkCell
@@ -22,37 +23,13 @@ ProficiencyOptionRow < UIWidget
     anchors.bottom: parent.bottom
     width: 160
     text-align: top
-    text-offset: 0 13
+    text-offset: 0 5
 
-  UIWidget
-    id: frame
-    size: 76 76
+  TibiaProficiencyPerk
+    id: perk
     anchors.top: perkCell.top
     anchors.horizontalCenter: perkCell.horizontalCenter
-    margin-top: 30
-    image-source: /modules/game_proficiency/images/border-weaponmasterytreeicons-active
-    image-smooth: false
-    phantom: true
-
-  UIWidget
-    id: icon
-    size: 64 64
-    anchors.centerIn: frame
-    image-source: /modules/game_proficiency/images/icons-0
-    image-clip: 0 0 64 64
-    phantom: true
-
-  UIWidget
-    id: augment
-    size: 32 32
-    anchors.top: icon.top
-    anchors.right: icon.right
-    margin-top: -12
-    margin-right: -12
-    visible: false
-    phantom: true
-    image-source: /modules/game_proficiency/images/augment-icons
-    image-clip: 0 0 32 32
+    margin-top: 23
 
   ProficiencyOptionCell
     id: rank0

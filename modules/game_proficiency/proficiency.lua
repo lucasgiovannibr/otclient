@@ -11,7 +11,6 @@ if not WeaponProficiency then
     WeaponProficiency.bonusDetailPanel = nil
     WeaponProficiency.starProgressPanel = nil
     WeaponProficiency.optionFilter = nil
-    WeaponProficiency.itemListScroll = nil
     WeaponProficiency.vocationWarning = nil
     WeaponProficiency.warningWindow = nil
     WeaponProficiency.button = nil
@@ -259,6 +258,7 @@ function init()
         forgeData = onForgeConfigForDust,
         onOpenForge = onOpenForgeForDust
     })
+    connect(LocalPlayer, { onStatesChange = onProficiencyStatesChange })
 
     -- module reloaded in game (language change): onGameStart does not fire again
     if g_game.isOnline() then
@@ -278,6 +278,7 @@ function terminate()
         forgeData = onForgeConfigForDust,
         onOpenForge = onOpenForgeForDust
     })
+    disconnect(LocalPlayer, { onStatesChange = onProficiencyStatesChange })
 
     closeShapeDialogs()
 
@@ -794,37 +795,6 @@ function autoSelectItem()
         end
     end
 
-    -- Fallback: check UI item list if allItems is empty
-    if not targetItemId then
-        local itemList = WeaponProficiency.window:recursiveGetChildById("itemList")
-        if itemList then
-            local children = itemList:getChildren()
-            for _, child in ipairs(children) do
-                local itemWidget = child:getChildById('item')
-                if itemWidget then
-                    local displayItem = itemWidget:getItem()
-                    if displayItem and displayItem:getId() > 0 then
-                        local displayItemId = displayItem:getId()
-                        -- Find the marketItem for this display
-                        for _, marketItem in ipairs(allItems) do
-                            local mItemId = marketItem.originalId or
-                                                (marketItem.displayItem and marketItem.displayItem:getId())
-                            local mDisplayId = marketItem.displayId or mItemId
-                            if mDisplayId == displayItemId or mItemId == displayItemId then
-                                targetItemId = mItemId
-                                targetMarketItem = marketItem
-                                break
-                            end
-                        end
-                        if targetItemId then
-                            break
-                        end
-                    end
-                end
-            end
-        end
-    end
-
     -- Select the target item
     if targetItemId and targetMarketItem then
         WeaponProficiency:selectItem(targetItemId, targetMarketItem)
@@ -1136,34 +1106,14 @@ function updateDustFields()
     end
 end
 
--- arrows around the last clicked perk. They live in the column panel: a child outside
--- the rect of its parent is not drawn, so they cannot belong to the icon itself
-local ARROWS = {
-    { image = 'down', width = 7, height = 4, anchors = { { AnchorBottom, AnchorTop }, { AnchorHorizontalCenter } }, margin = 'setMarginBottom', gap = 3 },
-    { image = 'up', width = 7, height = 4, anchors = { { AnchorTop, AnchorBottom }, { AnchorHorizontalCenter } }, margin = 'setMarginTop', gap = 1 },
-    { image = 'right', width = 4, height = 7, anchors = { { AnchorRight, AnchorLeft }, { AnchorVerticalCenter } }, margin = 'setMarginRight', gap = 3 },
-    { image = 'left', width = 4, height = 7, anchors = { { AnchorLeft, AnchorRight }, { AnchorVerticalCenter } }, margin = 'setMarginLeft', gap = 1 }
-}
-
-function markPerk(bonusIcon)
-    for _, widget in ipairs(WeaponProficiency.perkArrows or {}) do
-        if not widget:isDestroyed() then
-            widget:destroy()
-        end
+-- arrows around the last clicked perk
+function WeaponProficiency:selectPerk(icon)
+    local old = self.markedPerk
+    if old and not old:isDestroyed() then
+        old:setSelected(false)
     end
-    WeaponProficiency.perkArrows = {}
-
-    for _, arrow in ipairs(ARROWS) do
-        local widget = g_ui.createWidget('UIWidget', bonusIcon:getParent())
-        widget:setPhantom(true)
-        widget:setSize({ width = arrow.width, height = arrow.height })
-        widget:setImageSource('/modules/game_proficiency/images/perk-arrow-' .. arrow.image)
-        for _, anchor in ipairs(arrow.anchors) do
-            widget:addAnchor(anchor[1], bonusIcon:getId(), anchor[2] or anchor[1])
-        end
-        widget[arrow.margin](widget, arrow.gap)
-        table.insert(WeaponProficiency.perkArrows, widget)
-    end
+    self.markedPerk = icon
+    icon:setSelected(true)
 end
 
 -- Create the proficiency window
@@ -1182,7 +1132,9 @@ function createWindow()
     WeaponProficiency.bonusDetailPanel = WeaponProficiency.window:recursiveGetChildById("bonusDetailBackground")
     WeaponProficiency.optionFilter = WeaponProficiency.window:recursiveGetChildById("classFilter")
     WeaponProficiency.starProgressPanel = WeaponProficiency.window:recursiveGetChildById("starsPanelBackground")
-    WeaponProficiency.itemListScroll = WeaponProficiency.window:recursiveGetChildById("itemListScroll")
+    WeaponProficiency.window:recursiveGetChildById('itemList').onItemClick = function(_, entry)
+        WeaponProficiency:selectItem(entry.id, entry.marketItem)
+    end
     WeaponProficiency.vocationWarning = WeaponProficiency.window:recursiveGetChildById("vocationWarning")
 
     -- Debug: verify panels are found
@@ -1522,8 +1474,6 @@ function WeaponProficiency:refreshItemList(keepScroll)
     if not self.window then
         return
     end
-    local scrollBefore = keepScroll and self.itemListScroll and self.itemListScroll:getValue() or 0
-
     local itemList = self.window:recursiveGetChildById('itemList')
     if not itemList then
         return
@@ -1596,80 +1546,35 @@ function WeaponProficiency:refreshItemList(keepScroll)
         items = filteredItems
     end
 
-    itemList:destroyChildren()
-
-    -- Populate items with click handlers. The grid itself owns scrolling, so do
-    -- not cap this to the number of visible cells.
-    local index = 1
+    local entries = {}
     for _, marketItem in ipairs(items) do
-        local child = g_ui.createWidget("ItemBox", itemList, "widget_" .. index)
-        local itemWidget = child and child:getChildById('item')
-        if itemWidget and marketItem.displayItem then
+        if marketItem.displayItem then
             -- Use stored displayId (guaranteed non-zero) instead of displayItem:getId()
             local displayId = marketItem.displayId or marketItem.originalId
             local cacheId = marketItem.originalId or displayId
-            itemWidget:setItemId(displayId)
-            ItemsDatabase.setRarityItem(itemWidget, itemWidget:getItem())
-            -- Add tooltip with item name
-            child:setTooltip(marketItem.marketData.name or "")
-
-            -- Add stars based on proficiency level
-            local starPanel = child:getChildById('starsBackground')
-            if starPanel then
-                starPanel:destroyChildren()
-
-                -- Get experience and calculate level
-                local cacheEntry = self.cacheList[cacheId]
-                local exp = cacheEntry and cacheEntry.exp or 0
-                local weaponLevel = ProficiencyData:getCurrentLevelByExp(marketItem.displayItem, exp, false,
-                    marketItem.thingType, marketItem.marketData) or 0
-
-                -- Create star widgets for each level achieved
-                if weaponLevel > 0 then
-                    local mastery = isMasteryAchieved(marketItem.displayItem, cacheId, marketItem.thingType,
-                        marketItem.marketData)
-                    for i = 1, weaponLevel do
-                        local star = g_ui.createWidget("MiniStar", starPanel)
-                        if star and mastery then
-                            star:setImageSource(proficiencyImage("icon-star-tiny-gold"))
-                        end
-                    end
-                end
-            end
-
-            -- Add click handler
-            child.cacheId = cacheId
-            child.onClick = function()
-                WeaponProficiency:selectItem(displayId, marketItem)
-            end
-        end
-
-        index = index + 1
-    end
-
-    if self.itemListScroll then
-        self.itemListScroll:setValue(scrollBefore)
-        if scrollBefore > 0 then
-            -- the new cells are laid out later; put the scroll back once they exist
-            local scroll = self.itemListScroll
-            addEvent(function()
-                if scroll and not scroll:isDestroyed() then
-                    scroll:setValue(scrollBefore)
-                end
-            end)
+            local cacheEntry = self.cacheList[cacheId]
+            local level = ProficiencyData:getCurrentLevelByExp(marketItem.displayItem, cacheEntry and cacheEntry.exp or 0,
+                false, marketItem.thingType, marketItem.marketData) or 0
+            table.insert(entries, {
+                id = displayId,
+                key = cacheId,
+                tooltip = marketItem.marketData.name,
+                proficiencyLevel = level,
+                mastery = level > 0 and isMasteryAchieved(marketItem.displayItem, cacheId, marketItem.thingType,
+                    marketItem.marketData),
+                marketItem = marketItem
+            })
         end
     end
-    self:markSelectedItem()
+    itemList:setItems(entries, keepScroll)
+    itemList:setSelectedKey(self.selectedItemId)
 end
 
--- only the box of the selected weapon stays on, also after the list is rebuilt
+-- the border follows the weapon shown in the window
 function WeaponProficiency:markSelectedItem()
     local itemList = self.window and self.window:recursiveGetChildById('itemList')
-    if not itemList then
-        return
-    end
-    for _, child in ipairs(itemList:getChildren()) do
-        child:setOn(self.selectedItemId ~= nil and child.cacheId == self.selectedItemId)
+    if itemList then
+        itemList:setSelectedKey(self.selectedItemId)
     end
 end
 
@@ -2031,15 +1936,6 @@ function WeaponProficiency:updatePerkColumn(perkColumn, levelData, levelIndex, c
     if progressBar then
         local percent = ProficiencyData:getLevelPercent(experience or 0, levelIndex, displayItem, thingType, marketData)
         setBarPercent(progressBar, percent)
-
-        -- Unlock perks if this level is complete (100%)
-        if percent >= 100 then
-            for _, widget in pairs(activePanel:getChildren()) do
-                if widget.blocked then
-                    widget.blocked = false
-                end
-            end
-        end
     end
 
     -- Update each perk icon
@@ -2048,14 +1944,6 @@ function WeaponProficiency:updatePerkColumn(perkColumn, levelData, levelIndex, c
         if bonusIcon then
             -- a modified (shaped) perk replaces the original one
             perkData = self:resolvePerk(levelIndex, perkIndex, perkData)
-            -- Get image source and clip
-            local imagePath, imageClip = ProficiencyData:getImageSourceAndClip(perkData)
-            local iconWidget = bonusIcon:getChildById('icon')
-            local iconGreyWidget = bonusIcon:getChildById('icon-grey')
-            local lockedWidget = bonusIcon:getChildById('locked-perk')
-            local borderWidget = bonusIcon:getChildById('border')
-            local highlightWidget = bonusIcon:getChildById('highlight')
-
             -- Check if this perk is selected
             local isSelected = false
             if selectedPerks and type(selectedPerks) == "table" then
@@ -2073,156 +1961,21 @@ function WeaponProficiency:updatePerkColumn(perkColumn, levelData, levelIndex, c
                 end
             end
 
-            -- Set icon images
-            local clipX, clipY = imageClip:match("(%d+)%s+(%d+)")
-            clipX = tonumber(clipX) or 0
-            clipY = tonumber(clipY) or 0
-
-            if iconWidget then
-                iconWidget:setImageSource(imagePath)
-                iconWidget:setImageClip({
-                    x = clipX,
-                    y = clipY,
-                    width = 64,
-                    height = 64
-                })
-            end
-
-            -- Handle grey icon - spell augments use separate -off image, others use Y+64 offset
-            if iconGreyWidget then
-                if perkData.Type == PERK_SPELL_AUGMENT then
-                    -- Spell augments have a separate -off image source
-                    iconGreyWidget:setImageSource(imagePath .. "-off")
-                    iconGreyWidget:setImageClip({
-                        x = clipX,
-                        y = clipY,
-                        width = 64,
-                        height = 64
-                    })
-                else
-                    -- Other perks use Y+64 for grey version
-                    iconGreyWidget:setImageSource(imagePath)
-                    iconGreyWidget:setImageClip({
-                        x = clipX,
-                        y = clipY + 64,
-                        width = 64,
-                        height = 64
-                    })
-                end
-            end
-
-            -- Handle augment overlay icons for spell augments
-            local iconPerks = bonusIcon:getChildById('iconPerks')
-            local iconPerksGrey = bonusIcon:getChildById('iconPerks-grey')
-            if perkData.Type == PERK_SPELL_AUGMENT and perkData.AugmentType then
-                local augmentClip = ProficiencyData:getAugmentIconClip(perkData)
-                local augX = tonumber(augmentClip:match("(%d+)")) or 0
-                if iconPerks then
-                    iconPerks:setVisible(true)
-                    iconPerks:setImageClip({
-                        x = augX,
-                        y = 0,
-                        width = 32,
-                        height = 32
-                    })
-                end
-                if iconPerksGrey then
-                    iconPerksGrey:setVisible(true)
-                    iconPerksGrey:setImageClip({
-                        x = augX,
-                        y = 32,
-                        width = 32,
-                        height = 32
-                    })
-                end
-            else
-                if iconPerks then
-                    iconPerks:setVisible(false)
-                end
-                if iconPerksGrey then
-                    iconPerksGrey:setVisible(false)
-                end
-            end
-
-            -- Show/hide based on unlock state and selection
-            local showColorIcon = isLevelUnlocked and isSelected
-            local showGreyIcon = not isLevelUnlocked or (isLevelUnlocked and not isSelected)
-
-            if iconWidget then
-                iconWidget:setVisible(showColorIcon)
-            end
-
-            if iconGreyWidget then
-                iconGreyWidget:setVisible(showGreyIcon)
-                iconGreyWidget:setOpacity(1.0)
-            end
-
-            -- Handle augment overlay icons visibility for spell augments
-            local iconPerks = bonusIcon:getChildById('iconPerks')
-            local iconPerksGrey = bonusIcon:getChildById('iconPerks-grey')
-            if perkData.Type == PERK_SPELL_AUGMENT then
-                if iconPerks then
-                    iconPerks:setVisible(showColorIcon)
-                end
-                if iconPerksGrey then
-                    iconPerksGrey:setVisible(showGreyIcon)
-                    iconPerksGrey:setOpacity(1.0)
-                end
-            end
-
-            -- the reference only greys the icon of a level not reached; the lock stays in the detail row
-            if lockedWidget then
-                lockedWidget:setVisible(false)
-            end
-
-            -- Update border based on state
-            if borderWidget then
-                if isSelected and isLevelUnlocked then
-                    borderWidget:setImageSource(proficiencyImage('border-weaponmasterytreeicons-active'))
-                else
-                    borderWidget:setImageSource(proficiencyImage('border-weaponmasterytreeicons-inactive'))
-                end
-            end
-
-            -- Highlight selected perk
-            local modified = perkData.ShapedX ~= nil
-            bonusIcon.modified = modified
-            if highlightWidget then
-                highlightWidget:setVisible(isSelected and isLevelUnlocked and not modified)
-            end
-            setManipulateHighlight(bonusIcon:getChildById('manipulateHighlight'), modified and isLevelUnlocked)
-
-            -- Set tooltip
+            setPerkIcon(bonusIcon, perkData)
             local bonusName, bonusTooltip = ProficiencyData:getBonusNameAndTooltip(perkData)
-            bonusIcon:setTooltip(string.format("%s\n%s", bonusName, bonusTooltip))
-
-            -- rank badge of modified (shaped) perks
-            local rankBadge = bonusIcon:getChildById('shapedRank')
-            if rankBadge then
-                rankBadge:setVisible(perkData.ShapedX ~= nil)
-                if perkData.ShapedX then
-                    rankBadge:getChildById('value'):setText(tostring(perkData.ShapedRank))
-                end
-            end
+            bonusIcon:setPerkTooltip(string.format("%s\n%s", bonusName, bonusTooltip))
+            bonusIcon:setInteractive(true)
 
             -- Store perk data for later use
             bonusIcon.perkData = perkData
             bonusIcon.blocked = not isLevelUnlocked
-            bonusIcon.locked = false
-            bonusIcon.active = isSelected
             bonusIcon.levelIndex = levelIndex
             bonusIcon.perkIndex = perkIndex
+            self:showPerkState(bonusIcon, isSelected)
 
-            -- a perk that is not active (locked or not chosen) shows some colour while the mouse is over it
-            bonusIcon.onHoverChange = function(widget, hovered)
-                setPerkHoverTint(widget, hovered)
-            end
-
-            -- Add click handler for selecting perk
-            bonusIcon.onClick = function(widget)
-                markPerk(widget)
-                WeaponProficiency.markedPerk = widget
-                if widget.blocked then
+            bonusIcon.onPerkPressed = function(widget)
+                WeaponProficiency:selectPerk(widget)
+                if widget.blocked or not WeaponProficiency:canEditLevel(levelIndex) then
                     WeaponProficiency:updateModifyButton()
                     return
                 end
@@ -2232,28 +1985,44 @@ function WeaponProficiency:updatePerkColumn(perkColumn, levelData, levelIndex, c
     end
 end
 
--- the grey icon is drawn over the colour one; under the mouse it turns half transparent so the colour shows
-function setPerkHoverTint(widget, hovered)
-    local colored = widget.active and not widget.blocked
-    local tint = hovered and not colored
-    local grey = widget:getChildById('icon-grey')
-    local color = widget:getChildById('icon')
-    local greySeal = widget:getChildById('iconPerks-grey')
-    local colorSeal = widget:getChildById('iconPerks')
-    local isAugment = widget.perkData and widget.perkData.Type == PERK_SPELL_AUGMENT
-    if tint then
-        if color then color:setVisible(true) end
-        if grey then grey:setOpacity(0.5) end
-        if isAugment then
-            if colorSeal then colorSeal:setVisible(true) end
-            if greySeal then greySeal:setOpacity(0.5) end
-        end
+-- images of a TibiaProficiencyPerk: the perk, the seal of a Spell Augment and the rank of a modified perk
+function setPerkIcon(icon, perk)
+    local source, clip = ProficiencyData:getImageSourceAndClip(perk)
+    icon:setPerkImage(source, clip .. ' ' .. PERK_ICON_SIZE .. ' ' .. PERK_ICON_SIZE)
+    if perk.Type == PERK_SPELL_AUGMENT and perk.AugmentType then
+        icon:setAugmentImage(AUGMENT_IMAGE, ProficiencyData:getAugmentIconClip(perk) .. ' ' .. AUGMENT_ICON_SIZE
+            .. ' ' .. AUGMENT_ICON_SIZE)
     else
-        if color then color:setVisible(colored) end
-        if grey then grey:setOpacity(1.0) end
-        if isAugment then
-            if colorSeal then colorSeal:setVisible(colored) end
-            if greySeal then greySeal:setOpacity(1.0) end
+        icon:setAugmentImage(nil)
+    end
+    icon:setShaped(perk.ShapedX ~= nil)
+    icon:setRank(perk.ShapedRank)
+end
+
+-- Once a level has a perk saved on the server it only changes inside a protection zone (official
+-- canEditPerksForLevel); a level without one can be chosen anywhere
+function WeaponProficiency:canEditLevel(levelIndex)
+    return self:getSavedPerk(levelIndex) == nil or inProtectionZone()
+end
+
+function WeaponProficiency:showPerkState(icon, picked)
+    picked = picked and not icon.blocked
+    icon:setActive(picked)
+    icon:setHighlighted(picked)
+    icon:setLocked(not icon.blocked and not self:canEditLevel(icon.levelIndex))
+end
+
+-- the padlocks follow the protection zone while the window is open
+function onProficiencyStatesChange(player, states, oldStates)
+    local panel = WeaponProficiency.perkPanel
+    if not WeaponProficiency.window or not WeaponProficiency.window:isVisible() or not panel then
+        return
+    end
+    for _, column in ipairs(panel:getChildren()) do
+        for _, icon in ipairs(column.currentPerkPanel and column.currentPerkPanel:getChildren() or {}) do
+            if icon.levelIndex then
+                icon:setLocked(not icon.blocked and not WeaponProficiency:canEditLevel(icon.levelIndex))
+            end
         end
     end
 end
@@ -2275,27 +2044,13 @@ function WeaponProficiency:onPerkClick(bonusIcon)
     -- Get currently saved perk for this level from cache
     local savedPerk = self:getSavedPerk(levelIndex)
 
-    -- Determine if this click changes from saved state
-    local currentSelection = self.pendingSelections[levelIndex] or savedPerk
-
-    if currentSelection == perkIndex then
-        -- Clicking on already selected perk - check if we should deselect or revert to saved
-        if savedPerk == perkIndex then
-            -- This is the saved perk, clicking it again does nothing (can't deselect saved perks)
-        else
-            -- This was a pending selection, deselect it (revert to saved or none)
-            self.pendingSelections[levelIndex] = nil
-        end
-    else
-        -- Selecting a different perk for this level
-        if perkIndex == savedPerk then
-            -- Reverting to saved perk - remove from pending
-            self.pendingSelections[levelIndex] = nil
-        else
-            -- New selection different from saved
-            self.pendingSelections[levelIndex] = perkIndex
-        end
+    -- clicking the picked perk does nothing, as in the official client
+    if (self.pendingSelections[levelIndex] or savedPerk) == perkIndex then
+        self:updateModifyButton()
+        return
     end
+    -- back to the saved perk: nothing is pending
+    self.pendingSelections[levelIndex] = perkIndex ~= savedPerk and perkIndex or nil
 
     -- Update visual state for all perks in this level column
     self:updatePerkVisualState(levelIndex)
@@ -2324,40 +2079,7 @@ function WeaponProficiency:updatePerkVisualState(levelIndex)
     for perkIdx = 0, 2 do
         local bonusIcon = perkColumn.currentPerkPanel:getChildById('bonusIcon' .. perkIdx)
         if bonusIcon then
-            local isSelected = (selectedPerkIndex == (perkIdx + 1))
-            local isLevelUnlocked = not bonusIcon.blocked
-
-            local iconWidget = bonusIcon:getChildById('icon')
-            local iconGreyWidget = bonusIcon:getChildById('icon-grey')
-            local borderWidget = bonusIcon:getChildById('border')
-            local highlightWidget = bonusIcon:getChildById('highlight')
-
-            -- Show color icon only if unlocked AND selected
-            if iconWidget then
-                iconWidget:setVisible(isLevelUnlocked and isSelected)
-            end
-
-            if iconGreyWidget then
-                iconGreyWidget:setVisible(not isSelected or not isLevelUnlocked)
-            end
-
-            -- Update border
-            if borderWidget then
-                if isSelected and isLevelUnlocked then
-                    borderWidget:setImageSource(proficiencyImage('border-weaponmasterytreeicons-active'))
-                else
-                    borderWidget:setImageSource(proficiencyImage('border-weaponmasterytreeicons-inactive'))
-                end
-            end
-
-            -- Highlight selected
-            local modified = bonusIcon.modified
-            if highlightWidget then
-                highlightWidget:setVisible(isSelected and isLevelUnlocked and not modified)
-            end
-            setManipulateHighlight(bonusIcon:getChildById('manipulateHighlight'), modified and isLevelUnlocked)
-
-            bonusIcon.active = isSelected
+            self:showPerkState(bonusIcon, selectedPerkIndex == perkIdx + 1)
         end
     end
 
@@ -2401,7 +2123,7 @@ function WeaponProficiency:updateBonusDetailForLevel(levelIndex)
 
     -- No selection - show lock icon
     bonusNameWidget:setText("")
-    bonusNameWidget:setImageSource(proficiencyImage("icon-lock-grey"))
+    bonusNameWidget:setImageSource("/images/ui/icon-lock-grey")
 end
 
 -- Update bonus detail panels at the bottom
@@ -2458,57 +2180,17 @@ function WeaponProficiency:updateBonusDetails(proficiencyContent, selectedPerks)
                         bonusNameWidget:setImageSource("") -- Hide lock icon
                     else
                         bonusNameWidget:setText("")
-                        bonusNameWidget:setImageSource(proficiencyImage("icon-lock-grey"))
+                        bonusNameWidget:setImageSource("/images/ui/icon-lock-grey")
                     end
                 else
                     bonusNameWidget:setText("")
-                    bonusNameWidget:setImageSource(proficiencyImage("icon-lock-grey"))
+                    bonusNameWidget:setImageSource("/images/ui/icon-lock-grey")
                 end
             elseif bonusNameWidget then
                 bonusNameWidget:setText("")
-                bonusNameWidget:setImageSource(proficiencyImage("icon-lock-grey"))
+                bonusNameWidget:setImageSource("/images/ui/icon-lock-grey")
             end
         end
-    end
-end
-
--- Handle item box click in the list
-function WeaponProficiency:onItemBoxClick(widget)
-    if not widget then
-        return
-    end
-
-    local itemWidget = widget:getChildById('item')
-    if not itemWidget then
-        return
-    end
-
-    local itemId = itemWidget:getItemId()
-    if not itemId or itemId == 0 then
-        return
-    end
-
-    -- Find the market item data
-    local categoryDropdown = self.window:recursiveGetChildById('classFilter')
-    local currentCategory = MarketCategory.WeaponsAll
-
-    if categoryDropdown then
-        local selectedText = categoryDropdown:getText()
-        currentCategory = WeaponStringToCategory[selectedText] or MarketCategory.WeaponsAll
-    end
-
-    local items = self.itemList[currentCategory] or {}
-    local marketItem = nil
-
-    for _, item in ipairs(items) do
-        if item.displayItem and item.displayItem:getId() == itemId then
-            marketItem = item
-            break
-        end
-    end
-
-    if marketItem then
-        self:selectItem(itemId, marketItem)
     end
 end
 
@@ -2879,12 +2561,14 @@ local function countBits(value)
 end
 
 -- Perk shaping only works inside a protection zone (the server checks it too); offline tests have no state to read
+function inProtectionZone()
+    local player = g_game.isOnline() and g_game.getLocalPlayer()
+    return not player or not player.getStates or bit.band(player:getStates(), PlayerStates.Pz) ~= 0
+        or countBits(player:getStates()) >= 9
+end
+
 local function checkProtectionZone()
-    if not g_game.isOnline() then
-        return true
-    end
-    local player = g_game.getLocalPlayer()
-    if player and player.getStates and bit.band(player:getStates(), PlayerStates.Pz) == 0 and countBits(player:getStates()) < 9 then
+    if not inProtectionZone() then
         showShapingError(tr('You can only adjust your perks while in a protection zone.'))
         return false
     end
@@ -3142,7 +2826,6 @@ function WeaponProficiency:refreshShapeDialog()
     end
     local perk = ShapedPerks.getPerk(entry.x, entry.rank)
     local name, text = ProficiencyData:getBonusNameAndTooltip(perk)
-    local path, clip = ProficiencyData:getImageSourceAndClip(perk)
     fillPerkCard(dialog:recursiveGetChildById('card'), perk, name, text, entry.rank)
 
     local dust = getDust()
@@ -3223,82 +2906,16 @@ function WeaponProficiency:shapeAction(action)
     end
 end
 
--- seal of the Spell Augment type (critical, damage, leech...) over the corner of an icon
-function setAugmentSeal(widget, perk)
-    if not widget then
-        return
-    end
-    if perk and perk.Type == PERK_SPELL_AUGMENT and perk.AugmentType then
-        local x = tonumber(ProficiencyData:getAugmentIconClip(perk):match('(%d+)')) or 0
-        widget:setImageClip({x = x, y = 0, width = 32, height = 32})
-        widget:setVisible(true)
-    else
-        widget:setVisible(false)
-    end
-end
-
--- the highlight of a modified perk is an animation of 27 frames (40x40) in one strip
-local MANIPULATE_FRAMES = 27
-local manipulateFrame = 0
-local manipulateEvent = nil
-
--- visits the highlights of the perk panel; no widget is kept between two frames
-local function eachManipulateHighlight(widget, fn, depth)
-    if depth > 6 then
-        return
-    end
-    for _, child in ipairs(widget:getChildren()) do
-        if child:getId() == 'manipulateHighlight' then
-            fn(child)
-        else
-            eachManipulateHighlight(child, fn, depth + 1)
-        end
-    end
-end
-
-local function tickManipulate()
-    manipulateEvent = nil
-    local panel = WeaponProficiency.perkPanel
-    if not panel or panel:isDestroyed() or not panel:isVisible() then
-        return
-    end
-    manipulateFrame = (manipulateFrame + 1) % MANIPULATE_FRAMES
-    local any = false
-    eachManipulateHighlight(panel, function(widget)
-        if widget:isVisible() then
-            widget:setImageClip({x = manipulateFrame * 40, y = 0, width = 40, height = 40})
-            any = true
-        end
-    end, 0)
-    if any then
-        manipulateEvent = scheduleEvent(tickManipulate, 60)
-    end
-end
-
-function setManipulateHighlight(widget, on)
-    if not widget then
-        return
-    end
-    widget:setVisible(on and true or false)
-    if on and not manipulateEvent then
-        manipulateEvent = scheduleEvent(tickManipulate, 60)
-    end
-end
-
 -- fills a card (title, icon with rank badge, description)
 function fillPerkCard(card, perk, name, text, rank)
     if not card then
         return
     end
-    local path, clip = ProficiencyData:getImageSourceAndClip(perk)
-    local x, y = clip:match('(%-?%d+)%s+(%-?%d+)')
     card:getChildById('title'):setText(name)
-    local icon = card:getChildById('icon')
-    icon:setImageSource(path)
-    icon:setImageClip({x = tonumber(x) or 0, y = tonumber(y) or 0, width = 64, height = 64})
-    card:getChildById('rank'):getChildById('value'):setText(tostring(rank or 0))
+    local icon = card:getChildById('perk')
+    setPerkIcon(icon, perk)
+    icon:setRank(rank)
     card:getChildById('description'):setText(text)
-    setAugmentSeal(card:getChildById('augment'), perk)
 end
 
 -- Reshape dialog (0xBB): choose one of the offered perks
@@ -3417,12 +3034,9 @@ function WeaponProficiency:fillOptionsDialog(filter)
             row:getChildById('perkCell'):setText(name)
             row:getChildById('rank0'):setText(textLow)
             row:getChildById('rank10'):setText(textHigh)
-            local path, clip = ProficiencyData:getImageSourceAndClip(low)
-            local cx, cy = clip:match('(%-?%d+)%s+(%-?%d+)')
-            local icon = row:getChildById('icon')
-            icon:setImageSource(path)
-            icon:setImageClip({x = tonumber(cx) or 0, y = tonumber(cy) or 0, width = 64, height = 64})
-            setAugmentSeal(row:getChildById('augment'), low)
+            local icon = row:getChildById('perk')
+            setPerkIcon(icon, low)
+            icon:setShaped(false)
         end
     end
 end

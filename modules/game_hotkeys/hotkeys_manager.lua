@@ -54,7 +54,6 @@ useAtCursor = nil
 defaultComboKeys = nil
 perServer = true
 perCharacter = true
-mouseGrabberWidget = nil
 useRadioGroup = nil
 currentHotkeys = nil
 boundCombosCallback = {}
@@ -110,11 +109,6 @@ function init()
 
     hotkeyActionCombo.onOptionChange = onActionChange
 
-    mouseGrabberWidget = g_ui.createWidget('UIWidget')
-    mouseGrabberWidget:setVisible(false)
-    mouseGrabberWidget:setFocusable(false)
-    mouseGrabberWidget.onMouseRelease = onChooseItemMouseRelease
-
     currentHotkeys.onChildFocusChange = function(self, hotkeyLabel)
         onSelectHotkeyLabel(hotkeyLabel)
     end
@@ -143,9 +137,9 @@ function terminate()
 
     unload()
 
+    TargetSelection.cancel(onItemChosen)
     hotkeysWindow:destroy()
 
-    mouseGrabberWidget:destroy()
     hotkeysWindow = nil
 
     hotkeyActionCombo = nil
@@ -154,7 +148,6 @@ function terminate()
     sendAutomatically = nil
     selectObjectButton = nil
     clearObjectButton = nil
-    mouseGrabberWidget = nil
     addHotkeyButton = nil
     removeHotkeyButton = nil
     itemPreview = nil
@@ -351,23 +344,13 @@ function onActionChange(comboBox, option)
     end
 end
 
-function onChooseItemMouseRelease(self, mousePosition, mouseButton)
-    local item = nil
-    if mouseButton == MouseLeftButton then
-        local clickedWidget = modules.game_interface.getRootPanel():recursiveGetChildByPos(mousePosition, false)
-        if clickedWidget then
-            if clickedWidget:getClassName() == 'UIGameMap' then
-                local tile = clickedWidget:getTile(mousePosition)
-                if tile then
-                    local thing = tile:getTopMoveThing()
-                    if thing and thing:isItem() then
-                        item = thing
-                    end
-                end
-            elseif clickedWidget:getClassName() == 'UIItem' and not clickedWidget:isVirtual() then
-                item = clickedWidget:getItem()
-            end
-        end
+function onItemChosen(target)
+    if not hotkeysWindow then
+        return
+    end
+    local item = target and (target.item or (target.tile and target.tile:getTopMoveThing()))
+    if item and not item:isItem() then
+        item = nil
     end
 
     if item and currentHotkeyLabel then
@@ -388,28 +371,12 @@ function onChooseItemMouseRelease(self, mousePosition, mouseButton)
 
     show()
 
-    -- Restore cursor
-    if modules.client_options and modules.client_options.getOption('nativeCursor') then
-        g_window.restoreMouseCursor()
-    else
-        g_mouse.popCursor('target')
-    end
-    self:ungrabMouse()
-    return true
 end
 
 function startChooseItem()
-    if g_ui.isMouseGrabbed() then
-        return
+    if TargetSelection.start(onItemChosen) then
+        hide()
     end
-    mouseGrabberWidget:grabMouse()
-    -- Use native cursor when enabled, otherwise use custom cursor
-    if modules.client_options and modules.client_options.getOption('nativeCursor') then
-        g_window.setSystemCursor('cross')
-    else
-        g_mouse.pushCursor('target')
-    end
-    hide()
 end
 
 function clearObject()

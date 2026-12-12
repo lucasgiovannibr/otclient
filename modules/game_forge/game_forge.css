@@ -37,10 +37,6 @@
   position: relative;
   align-items: center;
 }
-.item-rarity {
-  width: 34px;
-  height: 34px;
-}
 .item-tier-strip {
   position: absolute;
   right: 0px;
@@ -55,13 +51,6 @@
   top: 0px;
   width: 18px;
   height: 16px;
-}
-.item-count {
-  position: absolute;
-  right: 2px;
-  bottom: 0px;
-  color: #c0c0c0;
-  font-size: 10;
 }
 
 /* FUSION MENU */
@@ -160,25 +149,8 @@
   margin-left: 7px;
   margin-top: 2px;
 }
-.transfer-select-donnor-container {
-  display: block;
-  width: 161px;
-  height: 82px;
-  overflow: scroll;
-  padding: 2px;
-  flex-shrink: 0;
-  background-color: #404040;
-  --border-width-top: 1;
-  --border-color-top: #1a1a1a;
-  --border-width-left: 1;
-  --border-color-left: #1a1a1a;
-  --border-width-bottom: 1;
-  --border-color-bottom: #747474;
-  --border-width-right: 1;
-  --border-color-right: #747474;
-}
-/* each list of the transfer has its own box, so that its scrollbar stays inside it */
-.transfer-list-box {
+/* official TibiaItemSelectionGrid: 4 columns, 2.1 rows */
+.item-grid {
   width: 165px;
   height: 82px;
   flex-shrink: 0;

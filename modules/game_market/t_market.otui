@@ -801,18 +801,11 @@ MarketMainWindow < Panel
     margin-left: 5
     balance-type: TibiaCoinTransferable
 
-  TibiaImageButton
+  TibiaGetCoinsButton
     id: getCoins
-    size: 64 20
     anchors.bottom: parent.bottom
     anchors.left: prev.right
     margin-left: 5
-    image-source: /images/ui/getCoins
-    image-clip: 0 0 64 20
-    $hover !pressed:
-      image-clip: 0 0 64 20
-    $pressed:
-      image-clip: 0 20 64 20
     @onClick: modules.game_market.buyPoints()
 
   Button
@@ -954,18 +947,11 @@ MarketHistory < Panel
       margin-left: 5
       balance-type: TibiaCoinTransferable
 
-    TibiaImageButton
+    TibiaGetCoinsButton
       id: getCoins
-      size: 64 20
       anchors.bottom: parent.bottom
       anchors.left: prev.right
       margin-left: 5
-      image-source: /images/ui/getCoins
-      image-clip: 0 0 64 20
-      $hover !pressed:
-        image-clip: 0 0 64 20
-      $pressed:
-        image-clip: 0 20 64 20
       @onClick: modules.game_market.buyPoints()
 
     Button
@@ -1063,19 +1049,12 @@ MarketHistory < Panel
       margin-left: 5
       balance-type: TibiaCoinTransferable
 
-    TibiaImageButton
+    TibiaGetCoinsButton
       id: getCoins
-      size: 64 20
       anchors.bottom: parent.bottom
       anchors.left: prev.right
       margin-left: 5
-      image-source: /images/ui/getCoins
-      image-clip: 0 0 64 20
-      $hover !pressed:
-        image-clip: 0 0 64 20
-      $pressed:
-        image-clip: 0 20 64 20
-      @onClick: openPlataform(self)
+      @onClick: modules.game_market.buyPoints()
 
     Button
       id: marketButton

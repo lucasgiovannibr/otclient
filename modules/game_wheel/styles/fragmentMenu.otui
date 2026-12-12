@@ -243,7 +243,7 @@ Panel
           image-source: /images/game/wheel/backdrop_modgrades
           image-clip: 150 0 50 50
           phantom: true
-          shader: wheel_grayscale
+          shader: widget_grayscale
           UIWidget
             id: basicMod3
             size: 30 30
@@ -253,7 +253,7 @@ Panel
             image-smooth: true
             image-clip: 0 0 30 30
             phantom: true
-            shader: wheel_grayscale
+            shader: widget_grayscale
           UIWidget
             id: supremeMod3
             size: 35 35
@@ -265,7 +265,7 @@ Panel
             image-smooth: true
             image-clip: 0 0 35 35
             phantom: true
-            shader: wheel_grayscale
+            shader: widget_grayscale
 
       UIWidget
         id: bgLine3
@@ -301,7 +301,7 @@ Panel
           image-source: /images/game/wheel/backdrop_modgrades
           image-clip: 100 0 50 50
           phantom: true
-          shader: wheel_grayscale
+          shader: widget_grayscale
           UIWidget
             id: basicMod2
             size: 30 30
@@ -311,7 +311,7 @@ Panel
             image-smooth: true
             image-clip: 0 0 30 30
             phantom: true
-            shader: wheel_grayscale
+            shader: widget_grayscale
           UIWidget
             id: supremeMod2
             size: 35 35
@@ -323,7 +323,7 @@ Panel
             image-smooth: true
             image-clip: 0 0 35 35
             phantom: true
-            shader: wheel_grayscale
+            shader: widget_grayscale
 
       UIWidget
         id: bgLine2
@@ -358,7 +358,7 @@ Panel
           image-source: /images/game/wheel/backdrop_modgrades
           image-clip: 50 0 50 50
           phantom: true
-          shader: wheel_grayscale
+          shader: widget_grayscale
           UIWidget
             id: basicMod1
             size: 30 30
@@ -368,7 +368,7 @@ Panel
             image-smooth: true
             image-clip: 0 0 30 30
             phantom: true
-            shader: wheel_grayscale
+            shader: widget_grayscale
           UIWidget
             id: supremeMod1
             size: 35 35
@@ -380,7 +380,7 @@ Panel
             image-smooth: true
             image-clip: 0 0 35 35
             phantom: true
-            shader: wheel_grayscale
+            shader: widget_grayscale
 
       UIWidget
         id: bgLine1

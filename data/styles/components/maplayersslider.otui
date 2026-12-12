@@ -1,0 +1,40 @@
+// Design system: controle de andares do mapa. Espelha o TibiaMapLayersSlider.qml do client.exe 15.40.
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial: 20x67, 16 andares (0 no alto, 15 embaixo) de 4 em 4 px. Clicar acima do 7 sobe um andar, abaixo desce um;
+// arrastar (4 px) leva direto ao andar sob o mouse; a roda sobe e desce. Andar fora de minimo/maximo fica cinza; sem
+// mapa (noLayers), todos ficam cinza e a linha e a marca somem. O oficial desenha os andares por codigo (Canvas): a folha
+// maplayers.png sai da mesma conta, em tools/gen_map_layers.py.
+// Uso: `slider.onLayerChange = function(slider, layer) ... end` (so quando o usuario muda), `slider:setLayer(7)`,
+// `slider:setLayerRange(5, 7)`, `slider:setNoLayers(true)` e `!tooltip:`. Logica: modules/corelib/ui/uitibiamaplayersslider.lua.
+
+TibiaMapLayer < UIWidget
+  size: 14 8
+  phantom: true
+  focusable: false
+  anchors.top: parent.top
+  anchors.left: parent.left
+  image-source: /images/automap/maplayers
+
+TibiaMapLayersSlider < UIWidget
+  __class: UITibiaMapLayersSlider
+  size: $map-layers-slider-size
+  focusable: false
+
+  TibiaVerticalSeparator
+    id: line
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin-top: 3
+    margin-bottom: 3
+    margin-right: 2
+
+  UIWidget
+    id: indicator
+    size: 6 7
+    phantom: true
+    focusable: false
+    anchors.top: parent.top
+    anchors.right: parent.right
+    image-source: /images/automap/automap-indicator-slider-left

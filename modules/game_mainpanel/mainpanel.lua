@@ -113,12 +113,48 @@ local function optionsPanelHeight(panel)
     return height
 end
 
+-- Order of the blocks (TibiaSidebarPanel), which the user changes by dragging them
+local PANEL_ORDER = { 'mainmappanel', 'mainhealthmanapanel', 'maininventorypanel', 'mainoptionspanel' }
+
+local function savePanelOrder(container)
+    local order = {}
+    for _, panel in ipairs(container:getChildren()) do
+        table.insert(order, panel:getId())
+    end
+    g_settings.setList('main_panel_order', order)
+end
+
+-- modules put their block back (login, extended view, language change) without knowing the chosen order
+local function applyPanelOrder(container)
+    container.onSidebarPanelsReordered = savePanelOrder
+    if container:getChildById('sidebarPanelSlot') then
+        return -- a block is being dragged
+    end
+    local order = g_settings.getList('main_panel_order') or {}
+    for _, id in ipairs(PANEL_ORDER) do
+        if not table.contains(order, id) then
+            table.insert(order, id)
+        end
+    end
+    local index = 1
+    for _, id in ipairs(order) do
+        local panel = container:getChildById(id)
+        if panel then
+            if container:getChildIndex(panel) ~= index then
+                container:moveChildToIndex(panel, index)
+            end
+            index = index + 1
+        end
+    end
+end
+
 function reloadMainPanelSizes()
     local main_panel = modules.game_interface.getMainRightPanel()
     local right_panel = modules.game_interface.getRightPanel()
     if not main_panel or not right_panel then
         return
     end
+    applyPanelOrder(main_panel)
     -- 2px: bottom line of the side panel frame (the official client shows it under the last row)
     local total_height = 2
     for _, panel in ipairs(main_panel:getChildren()) do
@@ -469,9 +505,7 @@ function toggleExtendedViewButtons(extended)
         end
         optionsController.ui:show()
         local mainRightPanel = modules.game_interface.getMainRightPanel()
-        if mainRightPanel:hasChild(optionsController.ui) then
-            mainRightPanel:moveChildToIndex(optionsController.ui, 4)
-        end
+        applyPanelOrder(mainRightPanel)
     end
     refreshButtons()
 end

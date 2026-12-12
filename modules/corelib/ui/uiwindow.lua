@@ -18,6 +18,9 @@ function UIWindow:onKeyPress(keyCode, keyboardModifiers, autoRepeatTicks)
         if keyCode == KeyEnter then
             signalcall(self.onEnter, self)
         elseif keyCode == KeyEscape then
+            if TargetSelection.isActive() then
+                return true
+            end
             signalcall(self.onEscape, self)
         end
     end

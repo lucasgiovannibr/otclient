@@ -808,10 +808,10 @@ function createEditWindow(id)
     local types = editVipWindow:getChildById('types')
     iconRadioGroup = UIRadioGroup.create()
     for i = VipIconFirst, VipIconLast do
-        local button = g_ui.createWidget('VipTypeButton', types)
+        local button = g_ui.createWidget('TibiaVipIconSelectionButton', types)
         button:setId('icon' .. i)
         button.iconId = i
-        button:setIconClip(torect((i * 12) .. ' 0 12 12'))
+        button:setIconCell(i)
         iconRadioGroup:addWidget(button)
     end
     iconRadioGroup:selectWidget(types:getChildById('icon' .. vip.iconId) or types:getChildById('icon0'))

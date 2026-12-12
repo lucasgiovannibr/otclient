@@ -138,61 +138,31 @@ MiniWindow
       color: #c0c0c0
       font: Verdana Bold-11px
 
-    UIWidget
-      id: supplyTargetBG
-      size: 152 11
-      image-auto-resize: true
-      image-source: /images/game/analyzer/targetBG
+    TibiaGauge
+      id: gauge
+      // ASSUMED(15.40): isGaugeMirrored vem do C++ oficial (nao lido); so no gasto passar do alvo e ruim
+      mirrored: true
       anchors.top: prev.bottom
+      anchors.left: parent.left
       anchors.right: parent.right
       margin-top: 5
-
-      UIWidget
-        id: supplyArrow
-        size: 9 8
-        image-auto-resize: true
-        image-source: /images/game/analyzer/arrow
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        margin-bottom: -2
-        margin-left: 71
 
     HorizontalSeparator
       id: separatorGauge
       anchors.top: prev.bottom
       anchors.left: parent.left
       anchors.right: parent.right
-      margin-top: 7
+      margin-top: 5
 
-    UIWidget
-      id: supplyGraphBG
-      size: 129 83
-      image-auto-resize: true
-      image-source: /images/game/analyzer/graphBG
-      anchors.top: prev.bottom
-      anchors.left: parent.left
-      margin-left: 15
-      margin-top: 14
-
-    UIGraph
+    TibiaGraph
       id: graphPanel
-      capacity: 3600
-      background-color: #383636
-      color: red
-      size: 129 83
-      anchors.top: prev.top
-      anchors.left: prev.left
-      show-labels: false
-      image-source: /images/game/analyzer/graphBG
-
-    UIWidget
-      id: graphHorizontal
-      size: 140 9
-      image-auto-resize: true
-      image-source: /images/game/analyzer/graphHorizontal
+      !y-label: tr('Supply Per Hour')
+      !x-label: tr('Minutes')
+      minutes: 60
+      label-count-y: 3
       anchors.top: prev.bottom
       anchors.left: parent.left
-      margin-left: 7
+      anchors.right: parent.right
       margin-top: 5
 
   UIWidget

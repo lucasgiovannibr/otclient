@@ -38,41 +38,8 @@ local function closeSortConfirm()
     sortConfirm = nil
 end
 
-local lockedEvent
-local rejecting -- the locked window something is being dragged over
-local dropTarget -- the window something is being dragged over, its outline shown
+local markerEvent
 local dropMarker -- the slot marked as the place the object goes to
-
--- containers like the inbox only give items out: show that, as the official client does
-local function showRejection(containerWindow)
-    if rejecting == containerWindow then
-        return
-    end
-    local nativeCursor = modules.client_options and modules.client_options.getOption('nativeCursor')
-    if rejecting and not nativeCursor then
-        g_mouse.popCursor('target-reject')
-    end
-    rejecting = containerWindow
-    if containerWindow and not nativeCursor then
-        g_mouse.pushCursor('target-reject')
-    end
-end
-
--- ContainerWidget.qml: while an object is dragged over the slots the whole area gets a 1 px outline,
--- white when the container takes it and red when it does not
-local function showDropTarget(containerWindow, locked)
-    if dropTarget ~= containerWindow and dropTarget and not dropTarget:isDestroyed() then
-        dropTarget:getChildById('lockedFrame'):setVisible(false)
-    end
-    dropTarget = containerWindow
-    if containerWindow then
-        local frame = containerWindow:getChildById('lockedFrame')
-        frame:setBorderColor(locked and '#ff0000' or '#ffffff')
-        frame:setVisible(true)
-        frame:raise()
-    end
-    showRejection(locked and containerWindow or nil)
-end
 
 local function markDropSlot(slot, color)
     if dropMarker == slot then
@@ -114,39 +81,26 @@ local function dropSlotFor(container, hovered)
     return nil
 end
 
-local function updateLockedFeedback()
-    local dragging = g_ui.getDraggingWidget()
-    local target, targetContainer, position
-    if dragging and dragging.currentDragThing then
-        position = g_window.getMousePosition()
-        for _, container in pairs(g_game.getContainers()) do
-            local window = container.window
-            if window and window:isVisible() and not window:isOn() then
-                local panel = container.itemsPanel
-                local top = panel:getY()
-                local over = position.x >= window:getX() and position.x < window:getX() + window:getWidth() and
-                    position.y >= top and position.y < top + panel:getHeight()
-                -- not over the slot the drag started from
-                if over and not dragging:containsPoint(position) then
-                    target, targetContainer = window, container
-                    break
-                end
-            end
+-- the outline of the whole container is the TibiaObjectDropArea of the window; this marks the slot
+local function updateDropMarker()
+    local target
+    for _, container in pairs(g_game.getContainers()) do
+        local area = container.window and container.window:getChildById('dropArea')
+        if area and area:isObjectOver() then
+            target = container
+            break
         end
     end
-
-    local locked = targetContainer and not targetContainer:isUnlocked()
-    showDropTarget(target, locked)
-    local slot
-    if targetContainer then
-        local hovered = targetContainer.itemsPanel:getChildByPos(position)
-        slot = dropSlotFor(targetContainer, hovered)
-        -- an empty slot under the mouse takes nothing itself
-        if hovered and hovered ~= slot and hovered.getItem and not hovered:getItem() then
-            hovered:setBorderWidth(0)
-        end
+    if not target then
+        return markDropSlot(nil)
     end
-    markDropSlot(slot, locked and '#ff0000' or '#ffffff')
+    local hovered = target.itemsPanel:getChildByPos(g_window.getMousePosition())
+    local slot = dropSlotFor(target, hovered)
+    -- an empty slot under the mouse takes nothing itself
+    if hovered and hovered ~= slot and hovered.getItem and not hovered:getItem() then
+        hovered:setBorderWidth(0)
+    end
+    markDropSlot(slot, target:isUnlocked() and '#ffffff' or '#ff0000')
 end
 
 function init()
@@ -183,19 +137,18 @@ function init()
         onGameEnd = clean()
     })
 
-    lockedEvent = cycleEvent(updateLockedFeedback, 30)
+    markerEvent = cycleEvent(updateDropMarker, 30)
     connect(g_game, { onGameEnd = closeSortConfirm })
     initSorting()
     reloadContainers()
 end
 
 function terminate()
-    removeEvent(lockedEvent)
-    lockedEvent = nil
+    removeEvent(markerEvent)
+    markerEvent = nil
     disconnect(g_game, { onGameEnd = closeSortConfirm })
     terminateSorting()
     closeSortConfirm()
-    showDropTarget(nil)
     markDropSlot(nil)
     disconnect(Container, {
         onOpen = onContainerOpen,
@@ -849,13 +802,6 @@ function onContainerOpen(container, previousContainer)
 
         if not container:isUnlocked() then
             itemWidget:setBorderColor('#ff0000')
-            -- takes the drop and does nothing with it, so nothing underneath receives it
-            itemWidget.onDrop = function(self)
-                self:setBorderWidth(0)
-                showDropTarget(nil)
-                markDropSlot(nil)
-                return true
-            end
         end
     end
 
@@ -916,8 +862,8 @@ function onContainerOpen(container, previousContainer)
         containerWindow:setDraggable(not isLocked())
     end
     local locked = not container:isUnlocked()
+    containerWindow:getChildById('dropArea'):setAccepts(not locked)
     containerWindow.onDrop = function(container, widget, mousePos)
-        showDropTarget(nil)
         markDropSlot(nil)
         if locked then
             return true

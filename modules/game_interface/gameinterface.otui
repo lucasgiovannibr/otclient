@@ -350,11 +350,6 @@ UIWidget
         self:setMarginBottom(math.min(math.max(parentHeight - 150, maxHeight), self:getMarginBottom()))
       end
 
-  UIWidget
-    id: mouseGrabber
-    focusable: false
-    visible: false
-
   // status bars on the sides, see widgets/verticalstatsbar.lua
   UIWidget
     id: gameLeftStatsBarPanel

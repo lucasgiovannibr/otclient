@@ -17,25 +17,21 @@ TibiaSlider < UIScrollBar
   slider-size: $slider-handle-width
   slider-hide-empty: true
 
-  UIButton
+  TibiaAutorepeatIconButton
     id: decrementButton
     anchors.top: parent.top
     anchors.left: parent.left
     size: 12 12
-    image-source: /images/ui/slider-buttonleft-up
+    source: /images/ui/slider-buttonleft
     !tooltip: tr("Hold Shift, Ctrl, or Ctrl+Shift to modify the slider's step size")
-    $pressed:
-      image-source: /images/ui/slider-buttonleft-down
 
-  UIButton
+  TibiaAutorepeatIconButton
     id: incrementButton
     anchors.top: parent.top
     anchors.right: parent.right
     size: 12 12
-    image-source: /images/ui/slider-buttonright-up
+    source: /images/ui/slider-buttonright
     !tooltip: tr("Hold Shift, Ctrl, or Ctrl+Shift to modify the slider's step size")
-    $pressed:
-      image-source: /images/ui/slider-buttonright-down
 
   UIButton
     id: sliderButton

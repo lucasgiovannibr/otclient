@@ -1,0 +1,54 @@
+// TibiaGauge (QML 0x1c365b0): compara um valor com o alvo. Barra do vermelho ao verde, linha preta no meio (= alvo) e
+// ponteiro embaixo, que chega ao fim da barra com 50% de desvio. Lua em corelib/ui/uitibiagauge.lua (setValues).
+//   mirrored: true   verde a esquerda, para valores em que passar do alvo e ruim (gastos)
+// As pontas da barra nao esticam (pillArchWidth, 5); so o meio. As tres partes sao icones por causa do espelho
+// (icon-mirrored): a moldura de image-border nao espelha.
+TibiaGaugePart < UIWidget
+  icon-source: $gauge-image
+  width: 5
+  phantom: true
+  focusable: false
+
+TibiaGauge < UIWidget
+  __class: UITibiaGauge
+  size: $gauge-size
+  focusable: false
+
+  TibiaGaugePart
+    id: leftCap
+    anchors.left: parent.left
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+
+  TibiaGaugePart
+    id: rightCap
+    anchors.right: parent.right
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+
+  TibiaGaugePart
+    id: middle
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    margin: 0 5
+
+  UIWidget
+    id: targetLine
+    width: 1
+    anchors.left: parent.left
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    background-color: $gauge-line-color
+    phantom: true
+    focusable: false
+
+  UIWidget
+    id: arrow
+    size: $gauge-arrow-size
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    image-source: $gauge-arrow-image
+    phantom: true
+    focusable: false

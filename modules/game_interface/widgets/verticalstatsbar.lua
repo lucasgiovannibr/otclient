@@ -2,8 +2,10 @@
 --
 -- The official client draws the same layout as the top bar turned to a side:
 -- "u" runs along the bar, from the bottom up, and "cross" runs from the outer
--- edge of the window to the map. Elements are placed with absolute positions
--- and rotated one by one (UIWidget:setRotation only changes the drawing).
+-- edge of the window to the map. Elements are placed with absolute positions.
+-- Only texts and their icons are turned: the bars use the official -vertical
+-- images, because the engine drops a child whose unturned rect is off screen
+-- (a low fill of a turned bar disappeared).
 
 VerticalStatsBar = {}
 
@@ -22,6 +24,9 @@ local COMPACT_BAR_U = 14
 local COLUMN_GAP = 3
 local HALF_GAP = 3
 local MARKER_LENGTH, MARKER_THICKNESS = 7, 11
+local ICON_RIGHT_MARGIN = 6 -- QML: the shield icon, 6 px before the end of the text
+local MANA_TINY = '/images/bars/progressbar-blue-tiny-vertical'
+local MANASHIELD_TINY = '/images/bars/progressbar-manashield-tiny-vertical'
 local ROOT_NAMES = { left = 'gameLeftStatsBarPanel', right = 'gameRightStatsBarPanel' }
 
 local bars = {}
@@ -75,10 +80,9 @@ local function addStatsBar(bar, style, statsType, statsSize, cross, thickness, u
     local widget = newWidget(bar, style)
     widget.statsType = statsType
     widget.statsSize = statsSize
-    widget.statsOrientation = 'horizontal'
+    widget.statsOrientation = 'vertical'
     widget.showText = false
-    -- always turned to the left so that the bar fills from the bottom up
-    placeTurned(widget, screenX(bar, cross, thickness), screenY(bar, u, length), thickness, length, -90)
+    placeAt(widget, screenX(bar, cross, thickness), screenY(bar, u, length), thickness, length)
     widget.text:hide()
     return widget
 end
@@ -118,6 +122,77 @@ local function addBackground(bar)
     placeAt(line, bar.side == 'left' and width - 2 or 0, 0, 2, bar.root:getHeight())
 end
 
+-- the mana shield: in the large style mana and shield side by side, mana on the outer edge; in the others the bar with
+-- both (official manaBarAndShieldComponent / largeManaBarAndShieldComponent of the vertical status bar)
+local function addManaShield(bar, dimension, cross, thickness, from, length)
+    local shield = {}
+    if dimension == 'large' then
+        local half = math.floor(thickness / 2)
+        shield.mana = addStatsBar(bar, 'StatsBarUp', 'mana', 'small', cross, half, from, length)
+        shield.bar = addStatsBar(bar, 'StatsBarUp', 'manashield', 'small', cross + half + 1, half, from, length)
+        shield.manaLabel = addLabel(bar, cross, half, from, length)
+        shield.manaLabel:setColor(shield.mana.text:getColor())
+        shield.label = addLabel(bar, cross + half + 1, half, from, length)
+    else
+        shield.double = newWidget(bar, 'TibiaProgressBarDoubleBars')
+        shield.double:setVertical(true)
+        placeAt(shield.double, screenX(bar, cross, thickness), screenY(bar, from, length), thickness, length)
+        shield.label = addLabel(bar, cross, thickness, from, length)
+    end
+    shield.label:setColor((shield.mana or bar.mana.bar).text:getColor())
+    shield.icon = newWidget(bar, 'UIWidget')
+    shield.icon:setImageSource('/images/ui/manashield')
+    shield.icon:setRotation(textAngle(bar))
+    return shield
+end
+
+-- the shield icon goes with the text: over the spaces left before the ")" or, in the large style, after the text
+local function placeShieldIcon(bar, shield)
+    local label = shield.label
+    local text = label:getTextSize()
+    local along = shield.double and text.width / 2 - ICON_RIGHT_MARGIN - ICON_SIZE / 2 or
+        text.width / 2 + ICON_SIZE / 2 + 1
+    local centerX = label:getMarginLeft() + label:getWidth() / 2
+    local centerY = label:getMarginTop() + label:getHeight() / 2
+    placeAt(shield.icon, math.floor(centerX - ICON_SIZE / 2 + 0.5),
+        math.floor(centerY + (bar.side == 'left' and -along or along) - ICON_SIZE / 2 + 0.5), ICON_SIZE, ICON_SIZE)
+end
+
+local function setShieldVisible(shield, visible)
+    for _, widget in pairs(shield) do
+        widget:setVisible(visible)
+    end
+end
+
+local function updateManaShield(bar, mana, maxMana, value, maxValue)
+    local shield = bar.manaShield
+    setShieldVisible(shield, value ~= nil)
+    bar.mana.bar:setVisible(value == nil)
+    bar.mana.label:setVisible(value == nil)
+    if not value then
+        return
+    end
+
+    local manaPercent, shieldPercent = maxMana > 0 and mana * 100 / maxMana or 0, value * 100 / maxValue
+    if shield.double then
+        -- the mana column stays on the outer edge of the window
+        if bar.side == 'left' then
+            shield.double:setFillSources(MANA_TINY, MANASHIELD_TINY)
+            shield.double:setPercents(manaPercent, shieldPercent)
+        else
+            shield.double:setFillSources(MANASHIELD_TINY, MANA_TINY)
+            shield.double:setPercents(shieldPercent, manaPercent)
+        end
+        shield.label:setText(string.format('%d/%d (%d/%d   )', mana, maxMana, value, maxValue))
+    else
+        shield.mana:setValue(mana, maxMana)
+        shield.bar:setValue(value, maxValue)
+        shield.manaLabel:setText(mana .. '/' .. maxMana)
+        shield.label:setText(value .. '/' .. maxValue)
+    end
+    placeShieldIcon(bar, shield)
+end
+
 -- health and mana, and where the conditions box goes
 local function addMainBars(bar, dimension, height)
     local u = totalLength(bar)
@@ -125,7 +200,11 @@ local function addMainBars(bar, dimension, height)
     local size = dimension == 'large' and 'large' or 'small'
     local font
 
+    local manaCross, manaLength
     local function pair(cross, from, length, kind)
+        if kind == 'mana' then
+            manaCross, manaLength = cross, length
+        end
         local widget = addStatsBar(bar, 'StatsBarUp', kind, size, cross, thickness, from, length)
         font = widget.text:getFont()
         local label = addLabel(bar, cross, thickness, from, length, font)
@@ -156,6 +235,7 @@ local function addMainBars(bar, dimension, height)
         bar.mana = pair(HEALTH_CROSS, 0, below, 'mana')
         bar.health = pair(HEALTH_CROSS, above, u - above, 'health')
     end
+    bar.manaShield = addManaShield(bar, dimension, manaCross, thickness, 0, manaLength)
 
     return group
 end
@@ -303,14 +383,8 @@ function VerticalStatsBar.update()
 
             local mana, maxMana = player:getMana(), player:getMaxMana()
             bar.mana.bar:setValue(mana, maxMana)
-            local manaText = mana .. '/' .. maxMana
-            local shield = player.getManaShield and player:getManaShield() or 0
-            local maxShield = player.getMaxManaShield and player:getMaxManaShield() or 0
-            local warrior = player:isKnight() or player:isPaladin() or player:isMonk()
-            if shield > 0 and maxShield > 0 and not warrior then
-                manaText = string.format('%s (%d/%d)', manaText, shield, maxShield)
-            end
-            bar.mana.label:setText(manaText)
+            bar.mana.label:setText(mana .. '/' .. maxMana)
+            updateManaShield(bar, mana, maxMana, StatsBar.getManaShield(player))
 
             for _, line in ipairs(bar.lines) do
                 local value, color, percent = StatsBar.getSkillState(line.tuple, player)
@@ -358,6 +432,7 @@ function VerticalStatsBar.hideAll()
             bar.dimension = nil
             bar.health = nil
             bar.mana = nil
+            bar.manaShield = nil
             bar.content:destroyChildren()
             bar.root:setWidth(0)
             bar.root:hide()

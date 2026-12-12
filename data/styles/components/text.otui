@@ -46,3 +46,61 @@ TibiaTextNegative < TibiaText
 // styleType "Dark" (#3F3F3F): texto sobre fundo claro
 TibiaTextDark < TibiaText
   color: $text-dark
+
+// defaultTextFontStrikeout em styleType "Disabled": preco antigo de uma promocao (TibiaCurrencyView, confirmacao da Store).
+// A linha e um filho de 1 px, porque a fonte riscada do cliente nao e a Verdana Bold
+TibiaStrikeoutText < TibiaText
+  color: $text-disabled
+  text-auto-resize: true
+
+  UIWidget
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    height: 1
+    background-color: $text-disabled
+    phantom: true
+
+// TibiaClickableLink do QML: TibiaText em defaultLinkFont (sublinhado), maozinha ao passar o mouse, sem som e sem outra
+// cor. So a area do texto e clicavel. Uso: `!text: tr('...')` e `@onClick`. Links dentro de textos longos
+// (TibiaClickableText) nao sao este componente.
+// Linha de 1 px, 1 px abaixo da linha de base (medida no "... and many more!" do print oficial): filho, porque a
+// fonte sublinhada do cliente nao e a Verdana Bold
+TibiaClickableLink < UIButton
+  font: $font-default
+  color: $text-dialog
+  text-align: topleft
+  text-auto-resize: true
+  click-sound: 0
+  focusable: false
+
+  $disabled:
+    color: $text-disabled
+
+  UIWidget
+    id: underline
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-top: 13
+    height: 1
+    background-color: $text-dialog
+    phantom: true
+
+    $disabled:
+      background-color: $text-disabled
+
+// TibiaSunkenPillLabel do QML: placa rebaixada com um texto "Dialog" no centro (nomes dos jogadores na dificuldade de
+// boss). Imagem oficial bds_player_box (152x25) com borda de 7: a placa pode ter outra largura. O texto usa a largura menos
+// 10 de cada lado; maior que isso e cortado com "..." e vira dica (modules/corelib/ui/uisunkenpilllabel.lua).
+TibiaSunkenPillLabel < UIWidget
+  __class: UISunkenPillLabel
+  size: 152 25
+  image-source: /images/ui/sunken-pill
+  image-border: 7
+  font: $font-default
+  color: $text-dialog
+  text-align: center
+
+  $disabled:
+    color: $text-disabled

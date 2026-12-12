@@ -1,27 +1,26 @@
 // Store window (780x537). Positions are measured from the window itself, as in the reference.
 
-StorePrice < UIWidget
-  size: 100 20
-  image-source: /images/ui/price-box
-  image-border: 3
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  text-align: right
-  text-offset: -16 1
-  icon: /images/icons/icon-tibiacoin
-  icon-align: right
-  icon-offset: -3 0
-  phantom: true
+// colour of the name and amounts of a product by its state (styleType StoreColorNew/Sale/Timed), put by setStyle
+StoreColorNew < UIWidget
+  color: $text-store-new
+
+StoreColorSale < UIWidget
+  color: $text-store-sale
+
+StoreColorTimed < UIWidget
+  color: $text-store-timed
 
 // one price of a product in the lists: "5x" (when there is more than one amount) and the price box
 StoreRowPrice < UIWidget
   height: 20
   phantom: true
 
-  StorePrice
+  TibiaCurrencyView
     id: price
+    width: 100
     anchors.top: parent.top
     anchors.right: parent.right
+    right-aligned: true
 
   Label
     id: count
@@ -71,14 +70,13 @@ StoreProductRow < UIWidget
     image-border: 3
     phantom: true
 
+  // StoreHighlightImage: over the picture, in the corner of the card
   UIWidget
     id: flag
-    size: 20 20
-    anchors.top: image.top
-    anchors.right: image.right
-    margin-top: 1
-    margin-right: 1
-    phantom: true
+    anchors.left: frame.left
+    anchors.bottom: frame.bottom
+    image-auto-resize: true
+    focusable: false
     visible: false
 
   Label
@@ -108,7 +106,7 @@ StoreProductRow < UIWidget
     layout:
       type: verticalBox
       align-bottom: true
-      spacing: 3
+      spacing: 2
 
 // between the Buy buttons of coins and the ones of Cosmetic Tokens
 StoreOrSeparator < UIWidget
@@ -135,11 +133,16 @@ StoreOrSeparator < UIWidget
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 6
 
+// blue while it can be clicked, grey otherwise (StoreOfferPage.qml)
+StoreBuyButton < TibiaButtonBlue
+  $disabled:
+    image-source: /images/ui/buttons/button-grey-up
+
 // buy button and price of the selected product
 StoreOfferPanel < UIWidget
   height: 42
 
-  Button
+  StoreBuyButton
     id: btnBuy
     anchors.top: parent.top
     anchors.left: parent.left
@@ -147,28 +150,12 @@ StoreOfferPanel < UIWidget
     height: 20
     text: Buy
 
-  StorePrice
+  TibiaCurrencyView
     id: lblPrice
     anchors.top: btnBuy.bottom
     anchors.left: parent.left
     anchors.right: parent.right
     margin-top: 3
-    text-align: center
-    text-offset: -7 1
-    icon-align: center
-
-// price before the sale and time left, under the price of an offer in sale (color ASSUMED(15.40): storeColorSale)
-StoreSaleLabel < Label
-  id: lblSale
-  anchors.top: lblPrice.bottom
-  anchors.left: parent.left
-  anchors.right: parent.right
-  margin-top: 2
-  height: 24
-  text-align: center
-  font: Verdana Bold-11px
-  color: #d33c3c
-  phantom: true
 
 // entry of the menu: the same frame holds the category and its subcategories
 // official TibiaButton checkable with imageAnchor left
@@ -490,23 +477,13 @@ MainWindow
       color: #c0c0c0
       phantom: true
 
-  TibiaButtonGreen
+  TibiaGetCoinsButton
     id: btnCoins
-    size: 64 20
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 501
     margin-left: 281
-    !tooltip: tr('Get Tibia Coins')
-    !text: tr('Get')
-    text-offset: -9 1
-    icon: /images/icons/icon-tibiacoin
-    icon-align: center
-    icon-offset: 12 0
     @onClick: modules.game_store.getCoinsWebsite()
-    $pressed:
-      text-offset: -8 2
-      icon-offset: 13 1
 
   Button
     id: transferPoints
@@ -649,16 +626,13 @@ MainWindow
       text: Try On
       visible: false
 
-    UIWidget
+    TibiaSunkenRectangle
       id: descriptionPanel
       size: 279 242
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 201
       margin-left: 277
-      background-color: #404040
-      image-source: /images/ui/1pixel-down-frame
-      image-border: 3
 
       UIScrollArea
         id: descriptionScrollArea
@@ -756,14 +730,15 @@ MainWindow
         height: 1
         background-color: #292929
 
-      StoreList
+      TibiaSunkenRectangle
         id: HomeProductos
+        __class: UIScrollArea
+        auto-focus: none
         size: 535 202
         anchors.top: parent.top
         anchors.left: parent.left
         margin-top: 22
         margin-left: 7
-        background-color: #404040
         padding-top: 1
         padding-left: 4
         padding-right: 1

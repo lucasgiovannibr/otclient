@@ -2,11 +2,12 @@
 
 HouseCombo < ComboBox
 
-// icon of a list entry or of the details: shop, own house, transfer, move out
+// icon of a list entry or of the details: own house, transfer, shop, renovation (icons 5, 15 to 18 of store-icons-inline.png)
 HouseIcon < UIWidget
   size: 13 13
 
-// one 395x60 cell: 391x56 card plus the 2px selection outline
+// one 395x60 cell: 391x56 card plus the 2px selection outline. Each field starts after the one before it, as in the QML, so
+// that a longer translated label pushes the others
 HouseCard < UIWidget
   size: 395 60
 
@@ -39,9 +40,9 @@ HouseCard < UIWidget
     HouseCardLabel
       id: Size
       anchors.top: parent.top
-      anchors.left: parent.left
+      anchors.left: SizeTitle.right
       margin-top: 19
-      margin-left: 47
+      margin-left: 10
       width: 60
       text-auto-resize: false
       text-align: right
@@ -49,43 +50,45 @@ HouseCard < UIWidget
     HouseCardLabel
       id: BedsTitle
       anchors.top: parent.top
-      anchors.left: parent.left
+      anchors.left: Size.right
       margin-top: 19
-      margin-left: 113
+      margin-left: 7
       color: #909090
       !text: tr('Max. Beds:')
 
     HouseCardLabel
       id: Beds
       anchors.top: parent.top
-      anchors.left: parent.left
+      anchors.left: BedsTitle.right
       margin-top: 19
-      margin-left: 187
+      margin-left: 7
+      width: 22
+      text-auto-resize: false
 
     HouseCardLabel
       id: RentTitle
       anchors.top: parent.top
-      anchors.left: parent.left
+      anchors.left: Beds.right
       margin-top: 19
-      margin-left: 215
+      margin-left: 7
       color: #909090
       !text: tr('Rent:')
 
     HouseCardLabel
       id: Rent
       anchors.top: parent.top
-      anchors.left: parent.left
+      anchors.left: RentTitle.right
       margin-top: 19
-      margin-left: 245
+      margin-left: -4
       width: 52
       text-auto-resize: false
       text-align: right
 
     UIWidget
       anchors.top: parent.top
-      anchors.left: parent.left
+      anchors.left: Rent.right
       margin-top: 22
-      margin-left: 300
+      margin-left: 4
       size: 9 9
       image-source: /images/icons/icon-goldcoin
       phantom: true
@@ -103,9 +106,9 @@ HouseCard < UIWidget
     UIWidget
       id: Status
       anchors.top: parent.top
-      anchors.left: parent.left
+      anchors.left: StatusTitle.right
       margin-top: 37
-      margin-left: 59
+      margin-left: 6
       size: 324 14
       phantom: true
       layout:
@@ -135,49 +138,74 @@ HouseCardLabel < TibiaText
   text-auto-resize: true
   phantom: true
 
-// "title: value" line of the details and of the action screens
-HouseRow < UIWidget
-  height: 14
-  phantom: true
+// one "key: value" line of the details and of the action screens (propertyInformationKeyWidth)
+HouseRow < TibiaKeyValueRowLayout
+  key-width: 100
 
-  UILabel
-    id: Title
+// section title inside the details and the action screens (TibiaText "WhiteCaption")
+HouseSection < TibiaTextWhiteCaption
+  height: 15
+
+// TibiaHouseActionButton of the QML: the reason why the action is disabled is the tooltip of the area
+HouseActionButton < UIWidget
+  size: 64 20
+
+  TibiaButton
+    id: button
+    anchors.fill: parent
+
+// gold of a bid or price (houseBidWidth); $on = cannot be paid, $checked = lower than the highest bid
+HouseGoldField < TibiaTextField
+  width: 100
+
+  $on:
+    color: $text-currency-low-balance
+
+  $checked:
+    color: $text-message-warning
+
+HouseBidField < HouseGoldField
+  !placeholder: tr('Bid limit')
+
+HousePriceField < HouseGoldField
+  !placeholder: tr('Price')
+
+HouseOwnerField < TibiaTextField
+  !placeholder: tr('Name of new owner')
+
+// the two lines about a guildhall in the transfer screen
+HouseGuildhallInfo < UIWidget
+  height: 15
+
+  TibiaText
+    id: text
     anchors.top: parent.top
     anchors.left: parent.left
-    size: 107 14
-    font: Verdana Bold-11px
-    color: #909090
-    text-align: right
-
-  UILabel
-    id: Value
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-left: 112
-    height: 14
-    font: Verdana Bold-11px
-    color: #c0c0c0
     text-auto-resize: true
+    !text: tr('Read additional guildhall transfer information here:')
 
-// number ending where the coin starts, like the highest bid of the reference
-HouseGoldRow < HouseRow
-  UILabel
-    id: Amount
+  TibiaGuiHelp
+    id: help
+    anchors.top: parent.top
+    anchors.left: text.right
+    margin-top: 1
+    margin-left: 6
+
+HouseGuildhallRead < UIWidget
+  height: 15
+
+  TibiaCheckBox
+    id: check
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-left: 112
-    size: 116 14
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    text-align: right
+    text-auto-resize: true
+    !text: tr('Guildhall transfer information read')
 
-  UIWidget
+  TibiaGuiHelpRed
+    id: help
     anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 3
-    margin-left: 234
-    size: 9 9
-    image-source: /images/icons/icon-goldcoin
+    anchors.left: check.right
+    margin-left: 6
 
 UIWidget
   id: Cat5
@@ -274,110 +302,12 @@ UIWidget
         color: #c0c0c0
         !text: tr('No house selected')
 
-    UIWidget
-      id: Sky
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 64
-      margin-left: 206
-      size: 31 31
-
-      UIWidget
-        id: main
-        anchors.top: parent.top
-        anchors.left: parent.left
-        size: 24 31
-        image-source: /images/automap/timedisplay_scroll
-        image-clip: 100 0 24 31
-
-      UIWidget
-        id: secondary
-        anchors.top: parent.top
-        anchors.left: main.right
-        size: 7 31
-        image-source: /images/automap/timedisplay_scroll
-        image-clip: 0 0 7 31
-
-    UIWidget
-      id: Rose
+    TibiaMinimapRose
+      id: minimapRose
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 58
       margin-left: 200
-      size: 43 43
-      image-source: /game_cyclopedia/images/houses/automap-rose-idle
-
-    UIButton
-      id: rose_n
-      anchors.top: Rose.top
-      anchors.left: Rose.left
-      margin-top: 0
-      margin-left: 14
-      size: 15 8
-      &direction: 'n'
-
-    UIButton
-      id: rose_ne
-      anchors.top: Rose.top
-      anchors.left: Rose.left
-      margin-top: 0
-      margin-left: 28
-      size: 15 15
-      &direction: 'ne'
-
-    UIButton
-      id: rose_e
-      anchors.top: Rose.top
-      anchors.left: Rose.left
-      margin-top: 14
-      margin-left: 35
-      size: 8 15
-      &direction: 'e'
-
-    UIButton
-      id: rose_se
-      anchors.top: Rose.top
-      anchors.left: Rose.left
-      margin-top: 28
-      margin-left: 28
-      size: 15 15
-      &direction: 'se'
-
-    UIButton
-      id: rose_s
-      anchors.top: Rose.top
-      anchors.left: Rose.left
-      margin-top: 35
-      margin-left: 14
-      size: 15 8
-      &direction: 's'
-
-    UIButton
-      id: rose_sw
-      anchors.top: Rose.top
-      anchors.left: Rose.left
-      margin-top: 28
-      margin-left: 0
-      size: 15 15
-      &direction: 'sw'
-
-    UIButton
-      id: rose_w
-      anchors.top: Rose.top
-      anchors.left: Rose.left
-      margin-top: 14
-      margin-left: 0
-      size: 8 15
-      &direction: 'w'
-
-    UIButton
-      id: rose_nw
-      anchors.top: Rose.top
-      anchors.left: Rose.left
-      margin-top: 0
-      margin-left: 0
-      size: 15 15
-      &direction: 'nw'
 
     TibiaIconButton
       id: ZoomOut
@@ -386,7 +316,8 @@ UIWidget
       margin-top: 109
       margin-left: 200
       size: 20 20
-      source: /game_cyclopedia/images/houses/automap-button-zoomout
+      source: /images/automap/automap-button-zoomout
+      !tooltip: tr('Zoom out')
       @onClick: modules.game_cyclopedia.Cyclopedia.houseZoom(-1)
     TibiaIconButton
       id: ZoomIn
@@ -395,7 +326,8 @@ UIWidget
       margin-top: 129
       margin-left: 200
       size: 20 20
-      source: /game_cyclopedia/images/houses/automap-button-zoomin
+      source: /images/automap/automap-button-zoomin
+      !tooltip: tr('Zoom in')
       @onClick: modules.game_cyclopedia.Cyclopedia.houseZoom(1)
     TibiaIconButton
       id: MapButton
@@ -404,41 +336,17 @@ UIWidget
       margin-top: 149
       margin-left: 200
       size: 20 20
-      source: /game_cyclopedia/images/houses/automap-button-cyclopediamap
-      !tooltip: tr('Show on the Cyclopedia map')
+      source: /images/automap/automap-button-cyclopediamap
+      !tooltip: tr('Show on map')
       @onClick: modules.game_cyclopedia.Cyclopedia.houseShowOnMap()
-    UIWidget
-      id: LayerIndicator
+
+    TibiaMapLayersSlider
+      id: layersSlider
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 103
+      margin-top: 102
       margin-left: 225
-      size: 14 67
-      image-source: /images/automap/automap_indicator_maplayers
-      image-clip: 98 0 14 67
-
-    UIWidget
-      id: LayerMark
-      anchors.top: LayerIndicator.top
-      anchors.left: LayerIndicator.right
-      margin-top: 28
-      image-source: /images/automap/automap_indicator_slider_left
-
-    UIButton
-      id: LayerUp
-      anchors.left: LayerIndicator.left
-      anchors.right: LayerIndicator.right
-      anchors.top: LayerIndicator.top
-      anchors.bottom: LayerIndicator.verticalCenter
-      @onClick: modules.game_cyclopedia.Cyclopedia.houseFloor(-1)
-
-    UIButton
-      id: LayerDown
-      anchors.left: LayerIndicator.left
-      anchors.right: LayerIndicator.right
-      anchors.top: LayerIndicator.verticalCenter
-      anchors.bottom: LayerIndicator.bottom
-      @onClick: modules.game_cyclopedia.Cyclopedia.houseFloor(1)
+      !tooltip: tr('Change layer')
 
     UILabel
       id: DetailTitle
@@ -467,7 +375,8 @@ UIWidget
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 239
-      size: 250 86
+      margin-left: 7
+      size: 236 92
       layout:
         type: verticalBox
 
@@ -478,10 +387,11 @@ UIWidget
       margin-bottom: 7
       margin-right: 7
       size: 236 20
+      // aligned at the right the engine adds the spacing backwards: -5 leaves the 5 px of marginRelated
       layout:
         type: horizontalBox
         align-right: true
-        spacing: 5
+        spacing: -5
 
   TibiaFrame1PixelDown
     id: ListBase
@@ -528,30 +438,26 @@ UIWidget
       anchors.top: parent.top
       anchors.left: parent.left
       anchors.right: parent.right
-      margin-top: 22
-      margin-left: 8
-      margin-right: 8
-      height: 300
+      margin-top: 29
+      margin-left: 16
+      margin-right: 16
+      height: 290
       layout:
         type: verticalBox
-        spacing: 3
 
-    QtButton
+    TibiaButton
       id: Cancel
       anchors.bottom: parent.bottom
       anchors.right: parent.right
-      margin-bottom: 7
-      margin-right: 7
-      size: 64 20
-      padding: 0 0 0 0
-      text: Cancel
+      margin-bottom: 16
+      margin-right: 16
+      !text: tr('Cancel')
       @onClick: modules.game_cyclopedia.Cyclopedia.houseCloseAction()
 
-    QtButton
+    HouseActionButton
       id: Confirm
       anchors.bottom: parent.bottom
       anchors.right: Cancel.left
-      margin-bottom: 7
+      margin-bottom: 16
       margin-right: 5
       size: 64 20
-      padding: 0 0 0 0

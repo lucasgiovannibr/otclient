@@ -29,3 +29,9 @@ TibiaIconButton < UIButton
 // limpar o campo de busca (TibiaTextSearchField): button-clear-20x20, 18x18 dentro da borda do campo
 TibiaClearButton < TibiaIconButton
   source: /images/ui/buttons/button-clear-20x20
+
+// Botao de icone que repete enquanto apertado (TibiaAutorepeatIconButton.qml): age ao soltar o clique; segurando,
+// depois de 350 ms, a cada 60 ms. Pontas do TibiaSlider e -1/+1 da Roda do Destino.
+// Uso: `button.onTrigger = function(button, modifiers) ... end` (nas repeticoes, modifiers e 0).
+TibiaAutorepeatIconButton < TibiaIconButton
+  __class: UIAutorepeatIconButton

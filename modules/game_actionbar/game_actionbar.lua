@@ -47,7 +47,6 @@ activeActionBars = {--[[
 -- @ widgets
 dragButton = nil
 dragItem = nil
-mouseGrabberWidget = nil
 gameRootPanel = nil
 lastHighlightWidget = nil
 -- @ boolean
@@ -341,24 +340,17 @@ function ActionBarController:onInit()
     g_ui.importStyle("otui/style.otui")
     g_ui.importStyle("otui/multiaction.otui")
     gameRootPanel = modules.game_interface.getRootPanel()
-    mouseGrabberWidget = g_ui.createWidget('UIWidget')
-    mouseGrabberWidget:setVisible(false)
-    mouseGrabberWidget:setFocusable(false)
-    mouseGrabberWidget.onMouseRelease = onDropActionButton
 end
 
 --- Handles termination event
 function ActionBarController:onTerminate()
+    TargetSelection.cancel()
     ApiJson.saveData()
     cleanupMultiActionState()
     for _, actionbar in pairs(actionBars) do
         if actionbar and not actionbar:isDestroyed() then
             actionbar:destroy()
         end
-    end
-    if mouseGrabberWidget then
-        mouseGrabberWidget:destroy()
-        mouseGrabberWidget = nil
     end
     if lastHighlightWidget then
         lastHighlightWidget:destroy()

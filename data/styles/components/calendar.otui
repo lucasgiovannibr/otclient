@@ -1,0 +1,87 @@
+// Design system: calendario. Espelha o TibiaCalendarDay, o TibiaCalendarDayCaption e o Calendar em volta deles no
+// client.exe 15.40 (janela Event Schedule, tela de login e TibiaCalendarDatePicker).
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Logica em modules/corelib/ui/uitibiacalendar.lua.
+//
+// TibiaCalendarDay: separador em cima e a direita por dentro da celula. Fundo: selecionado ou hoje #585858, mes
+// visivel #484848, outro mes #414141. Numero "Dialog", branco no dia de hoje e no selecionado, #707070 no invalido.
+// Estados: $checked = hoje ou selecionado, $on = mes visivel, $disabled = invalido. Tudo entra por
+// cell:setDay({ number, valid, selected, today, visibleMonth, markers, events, tooltip }).
+// Este arquivo carrega antes do text.otui: herdar de UILabel com os tokens do TibiaText, nao do TibiaText.
+// TibiaCalendar: cabecalho da semana (segunda primeiro) e 42 dias; cells e captions sao os filhos na ordem.
+
+// cabecalho de uma coluna; a ultima coluna nao tem o separador da direita
+TibiaCalendarDayCaption < UILabel
+  __class: UITibiaCalendarDayCaption
+  font: $font-default
+  color: $text-dialog
+  height: $calendar-day-caption-height
+  background-color: $tableview-header-background
+  text-align: center
+  text-offset: 0 -1
+  phantom: true
+
+  TibiaVerticalSeparator
+    id: rightFrame
+    anchors.top: parent.top
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+
+// uma linha de evento: fundo do evento, texto "Dialog" no mes visivel ($on) e "Caption" fora dele
+TibiaCalendarDayEvent < UILabel
+  font: $font-default
+  height: $calendar-event-entry-height
+  color: $text-caption
+  text-align: left
+  // a fonte bitmap ja traz 1 dos 2 px da margem (marginNarrow)
+  text-offset: 1 -1
+
+  $on:
+    color: $text-dialog
+
+TibiaCalendarDayMarker < UIWidget
+  size: 11 11
+
+TibiaCalendarDay < UIWidget
+  __class: UITibiaCalendarDay
+  background-color: $tableview-alternate-background
+  focusable: false
+
+  $on:
+    background-color: $tableview-item-background
+
+  $checked:
+    background-color: $tableview-selection
+
+  TibiaVerticalSeparator
+    id: rightFrame
+    anchors.top: parent.top
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+
+  TibiaHorizontalSeparator
+    id: topFrame
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+
+  TibiaText
+    id: number
+    anchors.top: parent.top
+    anchors.left: parent.left
+    // marginNarrow do oficial menos o 1 px que a fonte bitmap ja traz
+    margin-top: 1
+    margin-left: -1
+    height: 14
+    text-auto-resize: true
+    phantom: true
+
+    $checked:
+      color: $text-calendar-date-current
+
+    $disabled:
+      color: $text-calendar-date-invalid
+
+TibiaCalendar < UIWidget
+  __class: UITibiaCalendar
+  focusable: false

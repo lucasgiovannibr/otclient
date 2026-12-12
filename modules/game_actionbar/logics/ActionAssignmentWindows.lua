@@ -752,65 +752,31 @@ end
 -- /*=============================================
 -- =            item Event external          =
 -- =============================================*/
-function onDropActionButton(self, mousePosition, mouseButton)
-    if not g_ui.isMouseGrabbed() then
-        return
+-- id and tier of the object picked with the crosshair, nil when it cannot be assigned
+local function getPickedObject(target)
+    local thing = target and (target.item or (target.tile and target.tile:getTopUseThing()))
+    if not thing or not thing:isItem() then
+        return nil
     end
-    -- Restore cursor
-    if modules.client_options and modules.client_options.getOption('nativeCursor') then
-        g_window.restoreMouseCursor()
-    else
-        g_mouse.popCursor('target')
+    local itemType = g_things.getThingType(thing:getId(), ThingCategoryItem)
+    if not itemType or not itemType:isPickupable() then
+        return nil
     end
-    self:ungrabMouse()
+    return thing:getId(), target.item and thing:getTier() or 0
 end
 
 function assignItemEvent(button, multiSlotIndex)
-    mouseGrabberWidget:grabMouse()
-    -- Use native cursor when enabled, otherwise use custom cursor
-    if modules.client_options and modules.client_options.getOption('nativeCursor') then
-        g_window.setSystemCursor('cross')
-    else
-        g_mouse.pushCursor('target')
-    end
-    mouseGrabberWidget.onMouseRelease = function(self, mousePosition, mouseButton)
-        onAssignItem(self, mousePosition, mouseButton, button, multiSlotIndex)
-    end
-end
-
-function onAssignItem(self, mousePosition, mouseButton, button, multiSlotIndex)
-    mouseGrabberWidget:ungrabMouse()
-    -- Restore cursor
-    if modules.client_options and modules.client_options.getOption('nativeCursor') then
-        g_window.restoreMouseCursor()
-    else
-        g_mouse.popCursor('target')
-    end
-    mouseGrabberWidget.onMouseRelease = onDropActionButton
-
-    local clickedWidget = gameRootPanel:recursiveGetChildByPos(mousePosition, false)
-    if not clickedWidget then
-        return true
-    end
-
-    local itemId = 0
-    local itemTier = 0
-    if clickedWidget:getClassName() == 'UIItem' and not clickedWidget:isVirtual() and clickedWidget:getItem() then
-        itemId = clickedWidget:getItem():getId()
-        itemTier = clickedWidget:getItem():getTier()
-    elseif clickedWidget:getClassName() == 'UIGameMap' then
-        local tile = clickedWidget:getTile(mousePosition)
-        if tile then
-            itemId = tile:getTopUseThing():getId()
+    TargetSelection.start(function(target, reason)
+        if reason == 'cancelled' then
+            return
         end
-    end
-
-    local itemType = g_things.getThingType(itemId, ThingCategoryItem)
-    if not itemType or not itemType:isPickupable() then
-        modules.game_textmessage.displayFailureMessage(tr('Invalid object'))
-        return true
-    end
-    assignItem(button, itemId, itemTier, false, multiSlotIndex)
+        local itemId, itemTier = getPickedObject(target)
+        if not itemId then
+            modules.game_textmessage.displayFailureMessage(tr('Invalid object'))
+            return
+        end
+        assignItem(button, itemId, itemTier, false, multiSlotIndex)
+    end)
 end
 
 -- /*=============================================
@@ -912,41 +878,21 @@ end
 
 -- returns false when the crosshair cannot be used (outside the game)
 function assignCustomObject(onAccept, onClose)
-    if not g_game.isOnline() or not mouseGrabberWidget then
+    if not g_game.isOnline() then
         return false
     end
 
-    mouseGrabberWidget:grabMouse()
-    g_mouse.pushCursor('target')
-    mouseGrabberWidget.onMouseRelease = function(_, mousePosition, mouseButton)
-        mouseGrabberWidget:ungrabMouse()
-        g_mouse.popCursor('target')
-        mouseGrabberWidget.onMouseRelease = onDropActionButton
-
-        local itemId = 0
-        local clicked = gameRootPanel:recursiveGetChildByPos(mousePosition, false)
-        if mouseButton == MouseLeftButton and clicked then
-            if clicked:getClassName() == 'UIItem' and not clicked:isVirtual() and clicked:getItem() then
-                itemId = clicked:getItem():getId()
-            elseif clicked:getClassName() == 'UIGameMap' then
-                local tile = clicked:getTile(mousePosition)
-                local thing = tile and tile:getTopUseThing()
-                itemId = thing and thing:getId() or 0
-            end
+    return TargetSelection.start(function(target, reason)
+        local itemId = getPickedObject(target)
+        if itemId then
+            showCustomObjectWindow(itemId, onAccept, onClose)
+            return
         end
-
-        local itemType = itemId > 0 and g_things.getThingType(itemId, ThingCategoryItem)
-        if not itemType or not itemType:isPickupable() then
-            if mouseButton == MouseLeftButton then
-                modules.game_textmessage.displayFailureMessage(tr('Invalid object'))
-            end
-            addEvent(onClose)
-            return true
+        if reason ~= 'cancelled' then
+            modules.game_textmessage.displayFailureMessage(tr('Invalid object'))
         end
-        showCustomObjectWindow(itemId, onAccept, onClose)
-        return true
-    end
-    return true
+        addEvent(onClose)
+    end)
 end
 
 -- /*=============================================

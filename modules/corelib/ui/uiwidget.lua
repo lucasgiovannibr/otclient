@@ -19,6 +19,18 @@ function UIWidget:setMargin(...)
     end
 end
 
+-- official elide ElideRight of TibiaText: cuts the text with "..." by its real width, not by the number of letters.
+-- Returns true when it was cut.
+function UIWidget:setElidedText(text, maxWidth)
+    self:setText(text)
+    local length = #text
+    while length > 0 and self:getTextSize().width > maxWidth do
+        length = length - 1
+        self:setText(text:sub(1, length) .. '...')
+    end
+    return length < #text
+end
+
 function UIWidget:setTitle(title)
     self:setText(title)
     self:setTextAlign(AlignTopCenter)
@@ -121,6 +133,18 @@ function UIWidget:__onHtmlProcessFinished(inheritedStyles)
     self.inheritedStyles = inheritedStyles
 end
 
+-- the C++ side keeps only a weak reference to the function: without this one the garbage collector could take it
+-- before it ran ("attempt to call an expired lua function") and the inherited value was lost
+local deferredCalls = {}
+local function deferCall(callback)
+    local function run()
+        deferredCalls[run] = nil
+        callback()
+    end
+    deferredCalls[run] = true
+    g_dispatcher.deferEvent(run)
+end
+
 function UIWidget:__applyOrBindHtmlAttribute(attr, value, isInheritable, controllerName, NODE_STR)
     local controller = G_CONTROLLER_CALLED[controllerName]
 
@@ -215,7 +239,7 @@ function UIWidget:__applyOrBindHtmlAttribute(attr, value, isInheritable, control
                 end
             end
 
-            g_dispatcher.deferEvent(function()
+            deferCall(function()
                 method(self, value)
             end)
         elseif value ~= nil then

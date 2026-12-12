@@ -1,0 +1,9 @@
+// Verdana10px of the official client (fonts/Verdana10px.fnt), laid out in a grid. The glyphs are already light grey with
+// a black outline: use it with color white.
+Font
+  name: verdana-10px-outline
+  texture: verdana-10px-outline
+  height: 13
+  glyph-size: 16 16
+  spacing: -1 -1
+  space-width: 4

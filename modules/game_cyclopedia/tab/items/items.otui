@@ -11,7 +11,7 @@ UIWidget
     margin-left: 0
     text: Categories:
 
-  ItemsFrame
+  TibiaSunkenRectangle
     id: CategoryFrame
     anchors.top: parent.top
     anchors.left: parent.left
@@ -119,7 +119,7 @@ UIWidget
     margin-left: 0
     text: Items:
 
-  ItemsFrame
+  TibiaSunkenRectangle
     id: ItemListBase
     anchors.top: parent.top
     anchors.left: parent.left
@@ -250,7 +250,7 @@ UIWidget
       margin-left: 0
       text: Basic Item Details:
 
-    ItemsFrame
+    TibiaSunkenRectangle
       id: DetailsBase
       anchors.top: parent.top
       anchors.left: parent.left
@@ -287,7 +287,7 @@ UIWidget
       margin-left: 226
       text: Buy From:
 
-    ItemsFrame
+    TibiaSunkenRectangle
       id: SellBase
       anchors.top: parent.top
       anchors.left: parent.left
@@ -305,7 +305,7 @@ UIWidget
         scroll-bar: true
         scroll-bar-step: 28
 
-    ItemsFrame
+    TibiaSunkenRectangle
       id: BuyBase
       anchors.top: parent.top
       anchors.left: parent.left

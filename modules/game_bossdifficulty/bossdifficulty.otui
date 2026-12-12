@@ -24,20 +24,6 @@ BossDifficultyLine < UIWidget
     text-auto-resize: true
     phantom: true
 
-// Name plate of one of the players on the lever fields
-BossDifficultyPlayer < UIWidget
-  size: 152 25
-  image-source: /game_bossdifficulty/images/bds_player_box
-  phantom: true
-
-  Label
-    id: name
-    anchors.fill: parent
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    text-align: center
-    phantom: true
-
 // The framed "Start Fight" button
 BossDifficultyStartButton < UIButton
   size: 206 87
@@ -56,7 +42,7 @@ BossDifficultyStartButton < UIButton
     id: label
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 57
+    margin-top: 55
     font: Verdana Bold-11px
     color: #c0c0c0
     text-auto-resize: true
@@ -77,17 +63,17 @@ NewMainWindow
       id: bossBox
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 12
+      margin-top: 11
       margin-left: 13
-      size: 300 315
+      size: 302 316
 
     TitledBox
       id: modBox
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 12
+      margin-top: 11
       margin-left: 320
-      size: 499 315
+      size: 501 316
 
     RaisedBox
       id: fightBox
@@ -95,7 +81,7 @@ NewMainWindow
       anchors.left: parent.left
       margin-top: 332
       margin-left: 13
-      size: 806 149
+      size: 808 150
 
     // ---- left panel: the podium with the two fire bowls and the boss on it. Drawing order: the left bowl and its flame are
     // behind the podium and the boss, the right bowl is in front of the podium.
@@ -183,7 +169,7 @@ NewMainWindow
     HorizontalSeparator
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 257
+      margin-top: 256
       margin-left: 24
       width: 278
 
@@ -191,7 +177,7 @@ NewMainWindow
       id: groupLabel
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 266
+      margin-top: 264
       margin-left: 24
       font: Verdana Bold-11px
       color: #c0c0c0
@@ -201,8 +187,8 @@ NewMainWindow
       id: groupValue
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 266
-      margin-left: 222
+      margin-top: 264
+      margin-left: 223
       width: 40
       font: Verdana Bold-11px
       color: #c0c0c0
@@ -212,7 +198,7 @@ NewMainWindow
       id: personalLabel
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 284
+      margin-top: 282
       margin-left: 24
       font: Verdana Bold-11px
       color: #c0c0c0
@@ -222,8 +208,8 @@ NewMainWindow
       id: personalValue
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 284
-      margin-left: 222
+      margin-top: 282
+      margin-left: 223
       width: 40
       font: Verdana Bold-11px
       color: #c0c0c0
@@ -233,7 +219,7 @@ NewMainWindow
       id: bonusLabel
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 302
+      margin-top: 300
       margin-left: 24
       font: Verdana Bold-11px
       color: #c0c0c0
@@ -243,9 +229,9 @@ NewMainWindow
       id: bonusValue
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 302
-      margin-left: 222
-      width: 52
+      margin-top: 300
+      margin-left: 223
+      width: 54
       font: Verdana Bold-11px
       color: #c0c0c0
       text-align: right
@@ -264,9 +250,9 @@ NewMainWindow
     HorizontalSeparator
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 177
+      margin-top: 176
       margin-left: 331
-      width: 477
+      width: 479
 
     Panel
       id: rewardsList
@@ -278,27 +264,8 @@ NewMainWindow
       layout:
         type: verticalBox
 
-    // ---- bottom panel: the banners, the five players and the Start Fight button
-    UIWidget
-      id: flagLeft
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 348
-      margin-left: 174
-      size: 143 37
-      image-source: /game_bossdifficulty/images/bds_stone_flag_left
-      phantom: true
-
-    UIWidget
-      id: flagRight
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 348
-      margin-left: 515
-      size: 144 37
-      image-source: /game_bossdifficulty/images/bds_stone_flag_right
-      phantom: true
-
+    // ---- bottom panel: the banners, the five players and the Start Fight button. As in the QML, everything is placed from
+    // the button: flags 4 px under its sides, upper plates 25 px away, lower plates 5 px away, the centre plate below it
     BossDifficultyStartButton
       id: startButton
       anchors.top: parent.top
@@ -306,53 +273,75 @@ NewMainWindow
       margin-top: 348
       margin-left: 314
 
-    BossDifficultyPlayer
+    UIWidget
+      id: flagLeft
+      anchors.top: startButton.top
+      anchors.left: startButton.left
+      margin-left: -139
+      size: 143 37
+      image-source: /game_bossdifficulty/images/bds_stone_flag_left
+      phantom: true
+
+    UIWidget
+      id: flagRight
+      anchors.top: startButton.top
+      anchors.left: startButton.left
+      margin-left: 202
+      size: 144 37
+      image-source: /game_bossdifficulty/images/bds_stone_flag_right
+      phantom: true
+
+    // controller.playerNames[1]
+    TibiaSunkenPillLabel
       id: player1
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 394
-      margin-left: 136
+      anchors.top: startButton.top
+      anchors.left: startButton.left
+      margin-top: 46
+      margin-left: -177
 
-    BossDifficultyPlayer
+    // controller.playerNames[3]
+    TibiaSunkenPillLabel
       id: player2
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 434
-      margin-left: 156
+      anchors.top: startButton.top
+      anchors.left: startButton.left
+      margin-top: 86
+      margin-left: -157
 
-    BossDifficultyPlayer
+    // controller.playerNames[0]
+    TibiaSunkenPillLabel
       id: player3
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 444
-      margin-left: 340
+      anchors.top: startButton.top
+      anchors.horizontalCenter: startButton.horizontalCenter
+      margin-top: 96
 
-    BossDifficultyPlayer
+    // controller.playerNames[4]
+    TibiaSunkenPillLabel
       id: player4
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 434
-      margin-left: 524
+      anchors.top: startButton.top
+      anchors.left: startButton.left
+      margin-top: 86
+      margin-left: 211
 
-    BossDifficultyPlayer
+    // controller.playerNames[2]
+    TibiaSunkenPillLabel
       id: player5
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 394
-      margin-left: 544
+      anchors.top: startButton.top
+      anchors.left: startButton.left
+      margin-top: 46
+      margin-left: 231
 
     HorizontalSeparator
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 493
+      margin-top: 492
       margin-left: 13
-      width: 806
+      width: 808
 
     Button
       id: cancelButton
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 504
-      margin-left: 777
+      margin-left: 779
       size: 42 20
       !text: tr('Cancel')

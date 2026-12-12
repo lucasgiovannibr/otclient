@@ -1,0 +1,16 @@
+// TibiaObjectDropArea (QML 0x1c53ab0): area que recebe, ou recusa (`accepts: false`), um item arrastado. Declarar por
+// cima do conteudo; so aparece o contorno de 1 px enquanto o item esta em cima: branco aceita, vermelho recusa.
+// Lua em corelib/ui/uiobjectdroparea.lua (onObjectDropped, onObjectOver).
+TibiaObjectDropArea < UIWidget
+  __class: UIObjectDropArea
+  phantom: true
+  focusable: false
+  border-width: 0
+
+  $on !checked:
+    border-width: 1
+    border-color: $drop-area-accept-color
+
+  $on checked:
+    border-width: 1
+    border-color: $drop-area-reject-color

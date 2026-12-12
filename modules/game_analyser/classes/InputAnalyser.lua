@@ -104,7 +104,6 @@ local obj = {
 	-- Session data storage for 60 minutes
 	sessionDamageTicks = {},
 	sessionMode = false,
-	sessionMinuteData = {}, -- Array to store DPS data per minute for the graph
 	lastMinuteUpdate = 0, -- Track when we last updated minute data
 
 	graphVisible = true,
@@ -140,8 +139,7 @@ local valueInSeconds = function(t)
 			table.remove(t, 1)
 		end
     end
-    local deltaTime = (now - time) / 1000
-    if deltaTime <= 0 then return 0 end
+    local deltaTime = math.max(1, (now - time) / 1000)
     return math.ceil(d / deltaTime)
 end
 
@@ -172,8 +170,7 @@ local valueInSessionMode = function(t)
     end
     
     if time > 0 then
-        local deltaTime = (now - time) / 1000
-        if deltaTime <= 0 then return 0 end
+        local deltaTime = math.max(1, (now - time) / 1000)
         return math.ceil(d / deltaTime)
     else
         return 0
@@ -239,7 +236,6 @@ function InputAnalyser:create()
 	InputAnalyser.damageEffect = {}
 	InputAnalyser.damageTicks = {}
 	InputAnalyser.sessionDamageTicks = {}
-	InputAnalyser.sessionMinuteData = {}
 end
 
 function InputAnalyser:reset()
@@ -253,19 +249,10 @@ function InputAnalyser:reset()
 	InputAnalyser.damageEffect = {}
 	InputAnalyser.damageTicks = {}
 	InputAnalyser.sessionDamageTicks = {}
-	InputAnalyser.sessionMinuteData = {}
 	InputAnalyser.lastMinuteUpdate = g_clock.millis()
 
 	InputAnalyser.window.contentsPanel.graphPanel:clear()
-	
-	-- Initialize graph if it doesn't exist
-	if InputAnalyser.window.contentsPanel.graphPanel:getGraphsCount() == 0 then
-		InputAnalyser.window.contentsPanel.graphPanel:createGraph()
-		InputAnalyser.window.contentsPanel.graphPanel:setLineWidth(1, 1)
-		InputAnalyser.window.contentsPanel.graphPanel:setLineColor(1, "#f75f5f")
-	end
-	
-	InputAnalyser.window.contentsPanel.graphPanel:addValue(1, 0)
+	InputAnalyser.window.contentsPanel.graphPanel:addSample(0)
 
 	InputAnalyser:toggleDamageSource(false)
 	InputAnalyser:updateWindow()
@@ -421,19 +408,9 @@ function InputAnalyser:checkDPS()
 
 	InputAnalyser.window.contentsPanel.maxDps:setText(formatMoney(InputAnalyser.maxDPS, ","))
 	
-	-- Ensure graph exists before adding value
-	if InputAnalyser.window.contentsPanel.graphPanel:getGraphsCount() == 0 then
-		InputAnalyser.window.contentsPanel.graphPanel:createGraph()
-		InputAnalyser.window.contentsPanel.graphPanel:setLineWidth(1, 1)
-		InputAnalyser.window.contentsPanel.graphPanel:setLineColor(1, "#f75f5f")
-	end
-	
-	-- Only add current DPS to graph if in normal mode
-	-- Session mode will rebuild the entire graph when switched
-	if not InputAnalyser.sessionMode then
-		InputAnalyser.window.contentsPanel.graphPanel:addValue(1, InputAnalyser.curDPS)
-	end
-	
+	InputAnalyser.window.contentsPanel.graphPanel:addSample(
+		InputAnalyser.sessionMode and valueInSeconds(InputAnalyser.damageTicks) or curDPS)
+
 	-- Update minute data for session tracking
 	InputAnalyser:updateMinuteData()
 end
@@ -463,22 +440,9 @@ function InputAnalyser:updateMinuteData()
 		
 		minuteDPS = totalDamage / 60 -- Damage per second for that minute
 		
-		-- Add to minute data array
-		table.insert(InputAnalyser.sessionMinuteData, {
-			timestamp = now,
-			dps = minuteDPS
-		})
-		
-		-- Keep only last 60 minutes of data
-		while #InputAnalyser.sessionMinuteData > 60 do
-			table.remove(InputAnalyser.sessionMinuteData, 1)
-		end
-		
-		-- Update the graph if we're in session mode
-		if InputAnalyser.sessionMode then
-			InputAnalyser.window.contentsPanel.graphPanel:addValue(1, minuteDPS)
-		end
-		
+		-- shown by "Show Session Values"
+		InputAnalyser.window.contentsPanel.graphPanel:addSample(minuteDPS, 'session')
+
 		InputAnalyser.lastMinuteUpdate = now
 	end
 end
@@ -536,7 +500,7 @@ function onInputExtra(mousePosition)
     return false
   end
 
-  local graphVisible = InputAnalyser.window.contentsPanel.dpsGraphBG:isVisible()
+  local graphVisible = InputAnalyser.window.contentsPanel.graphPanel:isVisible()
   local typesVisible = InputAnalyser.window.contentsPanel.damageTypeLabel:isVisible()
   local sourceVisible = InputAnalyser.window.contentsPanel.damageSource:isVisible()
 
@@ -567,7 +531,7 @@ function onInputExtra(mousePosition)
 end
 
 function InputAnalyser:checkAnchos()
-	if InputAnalyser.window.contentsPanel.dpsGraphBG:isVisible() then
+	if InputAnalyser.window.contentsPanel.graphPanel:isVisible() then
 		InputAnalyser.window.contentsPanel.damageTypeLabel:addAnchor(AnchorTop, 'separatorGraph', AnchorBottom)
 	else
 		InputAnalyser.window.contentsPanel.damageTypeLabel:addAnchor(AnchorTop, 'separatorMaxDps', AnchorBottom)
@@ -575,7 +539,7 @@ function InputAnalyser:checkAnchos()
 
 	if InputAnalyser.window.contentsPanel.damageTypeLabel:isVisible() then
 		InputAnalyser.window.contentsPanel.damageSource:addAnchor(AnchorTop, 'separatorDmgType', AnchorBottom)
-	elseif InputAnalyser.window.contentsPanel.dpsGraphBG:isVisible() then
+	elseif InputAnalyser.window.contentsPanel.graphPanel:isVisible() then
 		InputAnalyser.window.contentsPanel.damageSource:addAnchor(AnchorTop, 'separatorGraph', AnchorBottom)
 	else
 		InputAnalyser.window.contentsPanel.damageSource:addAnchor(AnchorTop, 'separatorMaxDps', AnchorBottom)
@@ -583,9 +547,7 @@ function InputAnalyser:checkAnchos()
 end
 
 function InputAnalyser:setDamageGraph(value, check)
-	InputAnalyser.window.contentsPanel.dpsGraphBG:setVisible(value)
 	InputAnalyser.window.contentsPanel.graphPanel:setVisible(value)
-	InputAnalyser.window.contentsPanel.horizontalGraph:setVisible(value)
 	InputAnalyser.window.contentsPanel.separatorGraph:setVisible(value)
 
 	InputAnalyser.graphVisible = value
@@ -623,41 +585,9 @@ end
 
 function InputAnalyser:toggleSessionMode()
 	InputAnalyser.sessionMode = not InputAnalyser.sessionMode
-	
-	local horizontalGraph = InputAnalyser.window.contentsPanel.horizontalGraph
-	
-	if InputAnalyser.sessionMode then
-		-- Switch to session mode: change image and show minute-by-minute data
-		horizontalGraph:setImageSource('/images/game/analyzer/graphHorizontal')
-		
-		-- Clear and rebuild graph with session data
-		InputAnalyser.window.contentsPanel.graphPanel:clear()
-		if InputAnalyser.window.contentsPanel.graphPanel:getGraphsCount() == 0 then
-			InputAnalyser.window.contentsPanel.graphPanel:createGraph()
-			InputAnalyser.window.contentsPanel.graphPanel:setLineWidth(1, 1)
-			InputAnalyser.window.contentsPanel.graphPanel:setLineColor(1, "#f75f5f")
-		end
-		
-		InputAnalyser.window.contentsPanel.graphPanel:setCapacity(3600) -- 60 minutes worth of data points
-		
-		-- Add all historical minute data to graph
-		for _, minuteData in ipairs(InputAnalyser.sessionMinuteData) do
-			InputAnalyser.window.contentsPanel.graphPanel:addValue(1, minuteData.dps)
-		end
-		
-		-- If no session data exists yet, add current DPS to start the graph properly
-		if #InputAnalyser.sessionMinuteData == 0 then
-			local currentDPS = valueInSeconds(InputAnalyser.damageTicks) or 0
-			InputAnalyser.window.contentsPanel.graphPanel:addValue(1, currentDPS)
-		end
-	else
-		-- Switch back to normal mode: restore original image and continue with existing graph
-		horizontalGraph:setImageSource('/images/game/analyzer/graphDpsHorizontal')
-		InputAnalyser.window.contentsPanel.graphPanel:setCapacity(400) -- Default capacity
-		
-		-- Don't clear the graph - let it continue from where it was before session mode
-		-- The checkDPS() function will continue adding values automatically
-	end
+	local graph = InputAnalyser.window.contentsPanel.graphPanel
+	graph:setSeries(InputAnalyser.sessionMode and 'session' or nil)
+	graph:setMinutes(InputAnalyser.sessionMode and 60 or 4)
 end
 
 function InputAnalyser:clipboardData()

@@ -64,6 +64,21 @@ PresetLabel < Panel
     color: #c0c0c0
     margin-right: 6
 
+// -1 e +1: imagem propria no oficial (change-skillpoints-button, 34x20) com o texto do TibiaButton
+WheelPointButton < TibiaAutorepeatIconButton
+  anchors.top: parent.top
+  size: 34 20
+  source: /images/game/wheel/change-skillpoints-button
+  font: $button-font
+  color: $button-text
+  text-offset: 0 1
+  !tooltip: tr('Hold Shift, Ctrl, or Ctrl+Shift to modify step size')
+  enabled: false
+  $pressed:
+    text-offset: 1 2
+  $disabled:
+    color: $font-small-disabled
+
 Panel
   id: wheelMenu
   anchors.fill: parent
@@ -112,13 +127,13 @@ Panel
 
       Label
         id: dedicationTitle
-        size: 200 20
+        size: 200 13
         !text: tr('Dedication Perk')
         font: Verdana Bold-11px
         color: #c0c0c0
         anchors.top: prev.bottom
         anchors.left: prev.left
-        margin-top: 7
+        margin-top: 6
         margin-left: 54
       TibiaGuiHelp
         id: information
@@ -129,18 +144,18 @@ Panel
         tooltip-font: Verdana Bold-11px-wheel
       Label
         id: dedication
-        size: 185 29
+        size: 185 26
         text-align: topleft
         font: Verdana Bold-11px
         color: #c0c0c0
         anchors.top: prev.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        margin-top: 7
+        margin-top: 3
 
       Label
         id: convictionTitle
-        size: 200 20
+        size: 200 13
         !text: tr('Conviction Perk')
         font: Verdana Bold-11px
         color: #c0c0c0
@@ -165,65 +180,61 @@ Panel
         anchors.right: parent.right
         tooltip-delayed: true
         tooltip-font: Verdana Bold-11px-wheel
-        margin-top: 4
+        margin-top: 3
 
-      Button
+      // SkillWheelTileInformation.qml: "Open Gem Atelier" na largura toda, encostado na linha dos quatro botoes de 34
+      // (2 px entre eles). A dica de por que o botao esta desativado fica no painel de tras
+      TibiaButton
         id: openAtelier
-        size: 185 20
         anchors.bottom: parent.bottom
-        anchors.horizontalCenter: parent.horizontalCenter
-        margin-bottom: 21
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-bottom: 23
         !text: tr('Open Gem Atelier')
         visible: false
         @onClick: modules.game_wheel.loadMenu('gemMenu')
 
-      Button
-        id: addMax
-        anchors.bottom: parent.bottom
-        anchors.right: parent.right
-        !text: tr('+ Max')
-        size: 34 20
-        margin-bottom: 3
-        enabled: false
-        @onClick: modules.game_wheel.onAddMax()
-
-      Button
-        id: addOne
-        anchors.bottom: parent.bottom
-        anchors.right: prev.left
-        !text: tr('+1')
-        size: 34 20
-        margin-bottom: 3
-        margin-right: 5
-        enabled: false
-
-      Button
-        id: rmvMax
+      Panel
+        id: rmvArea
+        size: 70 20
         anchors.bottom: parent.bottom
         anchors.left: parent.left
-        !text: tr('- Max')
-        size: 34 20
         margin-bottom: 3
-        enabled: false
-        @onClick: modules.game_wheel.onRmvMax()
 
-      Button
-        id: rmvOne
+        TibiaButton
+          id: rmvMax
+          anchors.top: parent.top
+          anchors.left: parent.left
+          width: 34
+          !text: tr('-Max')
+          enabled: false
+          @onClick: modules.game_wheel.onRmvMax()
+
+        WheelPointButton
+          id: rmvOne
+          anchors.right: parent.right
+          text: -1
+
+      Panel
+        id: addArea
+        size: 70 20
         anchors.bottom: parent.bottom
-        anchors.left: prev.right
-        !text: tr('-1')
-        size: 34 20
+        anchors.right: parent.right
         margin-bottom: 3
-        margin-left: 5
-        enabled: false
 
+        WheelPointButton
+          id: addOne
+          anchors.left: parent.left
+          text: +1
 
-
-
-
-
-
-
+        TibiaButton
+          id: addMax
+          anchors.top: parent.top
+          anchors.right: parent.right
+          width: 34
+          !text: tr('+Max')
+          enabled: false
+          @onClick: modules.game_wheel.onAddMax()
 
     HorizontalSeparator
       id: selectionSeparator
