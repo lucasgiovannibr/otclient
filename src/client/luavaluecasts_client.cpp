@@ -587,6 +587,10 @@ int push_luavalue(const HomeOffer& homeOffer) {
     g_lua.setField("disabledReasonIndex");
     g_lua.pushInteger(homeOffer.unknownByte2);
     g_lua.setField("unknownByte2");
+    g_lua.pushInteger(homeOffer.validUntil);
+    g_lua.setField("validUntil");
+    g_lua.pushInteger(homeOffer.basePrice);
+    g_lua.setField("basePrice");
     g_lua.pushBoolean(homeOffer.acceptsTokens);
     g_lua.setField("acceptsTokens");
     g_lua.pushInteger(homeOffer.type);

@@ -1024,8 +1024,8 @@ void ProtocolGame::parseStoreOffers(const InputMessagePtr& msg)
 
             offer.unknownByte2 = msg->getU8();
             if (offer.unknownByte2 == Otc::GameStoreInfoStatesType_t::STATE_SALE) {
-                msg->getU32(); // end of the sale
-                msg->getU32(); // base price
+                offer.validUntil = msg->getU32();
+                offer.basePrice = msg->getU32();
             }
             offer.acceptsTokens = msg->getU8() != 0;
             offer.type = msg->getU8();

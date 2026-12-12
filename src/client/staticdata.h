@@ -453,6 +453,8 @@ struct HomeOffer
     bool disabled{ false };
     uint16_t disabledReasonIndex{ 0 };
     uint8_t unknownByte2;
+    uint32_t validUntil{ 0 }; // end of the sale, only in state SALE
+    uint32_t basePrice{ 0 };  // price before the sale, only in state SALE
     bool acceptsTokens{ false }; // 15.40
     uint8_t type;
     std::string icon;
