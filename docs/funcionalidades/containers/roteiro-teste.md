@@ -8,7 +8,7 @@ versao: "15.40"
 # Mini windows e containers: roteiro de teste em jogo
 
 Roteiro para conferir com o Canary real (protocolo 15.40) o que mudou em 2026-12-09. Até essa data tudo foi testado
-só offline (`powershell -File tools\run_lua_tests.ps1 -Suite containers`, 9/9, e capturas); nada abaixo foi executado em jogo.
+só offline (`powershell -File tools\run_lua_tests.ps1 -Suite containers`, 11/11, e capturas); nada abaixo foi executado em jogo.
 
 Regras, pacotes e diferenças: [analise](analise.md). Bytes: `docs/referencia/protocolo-rede.md` (seção Containers).
 

@@ -541,9 +541,9 @@ servidor marca o botão. O Canary manda `0xDC` em Dawnport e no Carlos, mas isso
 
 Nosso (`npc_trader.lua`):
 
-- `setOkButtonTutorialMarker(id)`: com `id ≠ 0` e a troca aberta, cria `okButtonTutorialMarker` (filho da janela,
-  *phantom*, borda `#00ff00` de 2 px) com o retângulo do botão aumentado 10 px de cada lado; segue o botão
-  (`onGeometryChange`) e pisca com um `cycleEvent` de 40 ms (opacidade 1 → 0 → 1 em 1 s). `0` apaga. Fechar a
+- `setOkButtonTutorialMarker(id)`: com `id ≠ 0` e a troca aberta, cria `okButtonTutorialMarker` (desde 2026-12-11 o
+  componente `TibiaTutorialMarker`, filho da janela) em volta do botão; ele segue o botão e pisca sozinho (opacidade
+  1 → 0 → 1 em 1 s, ver `docs/referencia/design-system.md`). `0` apaga. Fechar a
   troca remove o marcador; reabrir com o id ainda ligado mostra de novo.
 - Nada chama a função ainda: fica pronta para um tutorial nosso.
 - Cantos retos: o motor não tem `border-radius` (oficial: raio 5).

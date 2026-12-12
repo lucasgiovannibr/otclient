@@ -21,9 +21,13 @@ soma as alturas (`&panelHeight`) mais 2 px da moldura de baixo.
 | Inventário | `modules/game_inventory/inventory.otui` + `.lua` | 160 aberto, 60 minimizado |
 | Store e botões | `modules/game_mainpanel/mainoptionspanel.otui` + `mainpanel.lua` | 26 recolhido; aberto = 26 + linhas de botões |
 
+Cada bloco é um `TibiaSidebarPanel` (`docs/referencia/design-system.md`): arrastar para cima ou para baixo troca a
+ordem, gravada em `main_panel_order` e reaplicada por `reloadMainPanelSizes()`.
+
 ## Medidas (x a partir da borda esquerda do botão Store, que fica a 8 px do painel)
 
-- **Minimapa**: moldura 108x111; rosa dos ventos 43x43 em x=118; zoom-, zoom+ e mapa cheio de 20x20 colados (passo de 20).
+- **Minimapa**: moldura 108x111; rosa dos ventos 43x43 em x=118; zoom-, zoom+ e mapa cheio de 20x20 colados (passo de 20),
+  em x=118, com o último alinhado ao fim do controle de andares; controle 20x67 em x=140, 1 px abaixo da rosa.
 - **Vida/mana**: barras de 93 px, 11 de altura, a 3 e 16 px do topo do bloco; números em `verdana-11px-antialised-wide`.
 - **Inventário aberto**: caixas Soul e Cap com rótulo em `Verdana-8px` (topo da letra 1 px abaixo da moldura) e valor em
   `verdana-11px-antialised`, ambos `#c0c0c0`; barra de estados 106x13 (`inventory-states-bar`) e `Stop` 42x13 na mesma linha,
@@ -31,6 +35,8 @@ soma as alturas (`&panelHeight`) mais 2 px da moldura de baixo.
 - **Inventário minimizado** (posições a partir do botão `+`): caixa Cap/Soul 32x44 em (14,0), com Cap em cima; os três
   botões de 20 px em x=48, 68 e 88; Expert em (0,30); bênção em (0,44); barra de estados 94x13 em (14,44); `Stop` em (118,44).
   A bênção fica **à esquerda** da barra, não dentro dela.
+  Soltar um item na caixa Cap/Soul (contorno branco) manda mover para a posição de inventário 0, "qualquer lugar":
+  o servidor escolhe onde guardar.
 - **Store** 108x20; botão de menu 42x20 em x=118; separador vertical (escuro+claro) em x=112..113; grade de botões 20x20
   com passo de 22, 6 px abaixo da Store e 2 px acima do fim do bloco.
 
@@ -39,8 +45,8 @@ soma as alturas (`&panelHeight`) mais 2 px da moldura de baixo.
 - A seta (`options/icon-menu`, 31x13) é sempre a mesma, apontando para baixo. O que muda é o fundo: **afundado**
   (`button-9grid-pressed`, ícone 1 px para baixo e para a direita) com os atalhos abertos, **normal** (`button-9grid-idle`) recolhido.
 - Recolhido, some a grade, os botões especiais e o separador; fica só a linha Store + menu.
-- **Moldura dourada**: um botão com novidade mostra o filho `highlight` (`ui/highlight`, 22x22). Com os atalhos recolhidos,
-  se algum botão visível estiver com `highlight`, o botão de menu ganha a moldura `ui/rectangle-highlight` (44x22, widget
+- **Moldura dourada**: um botão com novidade mostra o filho `highlight` (componente `TibiaRectangleHighlight`, 1 px por fora do botão). Com os atalhos recolhidos,
+  se algum botão visível estiver com `highlight`, o botão de menu ganha a mesma moldura (44x22, widget
   `resizerHighlight`). Ao abrir, a moldura do menu some e a dos botões aparece.
 - Mecanismo: `createButton` embrulha `setVisible/show/hide` do `highlight` de cada botão e chama `updateResizerHighlight()`
   (global de `game_mainpanel`). Quem acende o `highlight` hoje: Reward Wall, Task Board e Proficiência. Qualquer módulo novo

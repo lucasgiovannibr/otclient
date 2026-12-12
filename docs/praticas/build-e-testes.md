@@ -89,6 +89,9 @@ opções válidas, o mapa do X (augment, bestiary, gerais), valores lineares do 
 opção, selo de augment (helper, cartão do Shape e linha do Options) e a imagem oficial do destaque. Novo caso: uma
 função `test('nome', function() ... end)` no arquivo. Ele já achou o Terra Burst (id 262) sem nome.
 
+A linha `LUATEST SUMMARY` é escrita com `g_logger.warning`: o log só vai para o disco a partir de `warning`, e o cliente
+fecha sem gravar o que ficou pendente. Com `info`, a suíte passa e o resumo some.
+
 Suíte `bugreport` (`-Suite bugreport`, 27 casos): o id da fala lido pelo C++ no `0xAA`, o `0x81` do Report Text
 abrindo a janela, os bytes do `0xF2` (Report Statement, Report Name, Report Bot/Macro, Report Text) e a janela Edit
 Text com o botão "Report Text". No fim grava a captura `wtest_textwindow.png` na pasta de dados do cliente. Os títulos são
@@ -99,6 +102,43 @@ de envio escrevem em vez de mandar à conexão e `takeTestSent()` devolve os byt
 Suíte `cyclopedia` (`-Suite cyclopedia`, 5 casos): o leitor C++ do `0xDA` tipos 13, 14 e 15 (Offence, Defence, Misc)
 no formato oficial 15.40, com `ProtocolGame:parseTestBuffer`; cada pacote é seguido de outro para acusar byte a mais
 ou a menos. Para testar um executável ainda não instalado: `-Exe "..\otclient-build\bin\otclient.exe"`.
+
+Suíte `targetselection` (`-Suite targetselection`, 15 casos): a mira que espera o clique (`TargetSelection`): botão que
+escolhe, cancelar, Esc, sair do jogo, o que cada posição escolhe e cada tela que pede um alvo.
+
+Suíte `graph` (`-Suite graph`, 20 casos): o gráfico `TibiaGraph` (números, medidas, escala, linha, séries) e os cinco
+analisadores que o usam (nomes, reset, valores da sessão, menu, DPS no mesmo instante do golpe).
+
+Suíte `gauge` (`-Suite gauge`, 17 casos): o medidor `TibiaGauge` (conta do desvio, posição do ponteiro, linha do alvo,
+espelho, dica) e os quatro analisadores que o usam.
+
+Suíte `calendarday` (`-Suite calendarday`, 19 casos): `TibiaCalendarDay` e `TibiaCalendar` (cores, estados, eventos que
+cabem, marcadores, grade do mês) e o Event Schedule (ordem, dicas, setas, colunas do login antes e depois do server save).
+
+Suíte `iconselection` (`-Suite iconselection`, 12 casos): `TibiaIconSelectionButton` (estados, posição do ícone, grupo) e
+as três telas que o usam: "Edit Mark" do minimapa, "Edit VIP" e filtro de marcas do mapa da Cyclopedia.
+
+Suíte `minimaprose` (`-Suite minimaprose`, 11 casos): `TibiaMinimapRose` (direções, centro, céu sem falha em todas as
+horas, hora do jogo) e os três mapas que a usam (distância de cada clique e volta ao centro).
+
+Suíte `maplayers` (`-Suite maplayers`, 15 casos): `TibiaMapLayersSlider` (clique, arrasto, roda, faixa, sem mapa), medidas
+do painel do minimapa, botões de zoom e os três mapas, com a faixa de andares de todas as casas dos assets.
+
+Suíte `itemgrid` (`-Suite itemgrid`, 16 casos): `TibiaItemSelectionGrid` (medidas, borda, clique, rolagem, tier, quantidade,
+estrelas) e as quatro grades da Forge com lista simulada do servidor.
+
+Suíte `autorepeat` (`-Suite autorepeat`, 25 casos): `TibiaAutorepeatIconButton` e `g_mouse.bindAutoRepeat` (tempos, teclas,
+parar ao soltar, sair ou desativar) e quem usa: slider, barra de rolagem, spin box, pontos da Roda e setas das barras de ação.
+
+Suíte `storeconfirm` (`-Suite storeconfirm`, 16 casos): janela "Confirmation of Purchase" aberta pelo botão Buy da Store com
+produtos simulados (medidas, quantidades, New/Sale/Time, moedas, tokens, nome longo, Buy/Cancel/Enter/Esc, português).
+
+Suíte `storelist` (`-Suite storelist`, 11 casos): cartões das listas e da Home e painel de compra da Store (faixas, cores, preço
+riscado, tooltips, Free, falta de saldo, botão azul/cinza). Os dados são tabelas Lua: a leitura do pacote 0xFC não é testada.
+
+Suíte `houses` (`-Suite houses`, 27 casos): `TibiaKeyValueRowLayout`, `TibiaDatePicker`, `ServerTime` e a aba Houses da
+Cyclopedia com uma lista simulada (detalhes de cada estado, as sete telas de ação, o código e a data enviados, avisos dos
+campos e textos de resultado). A leitura dos pacotes 195 e 199 não é testada.
 
 ## CI (`.github/workflows/`)
 

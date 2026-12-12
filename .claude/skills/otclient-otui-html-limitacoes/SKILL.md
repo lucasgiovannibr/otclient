@@ -28,6 +28,10 @@ armadilhas que já já causaram bugs e o jeito certo de contorná-las.
   vem depois e zera tudo. Por isso estilo base usa um atalho só (`padding: $textfield-padding`), nunca as
   quatro chaves separadas. Vale para `margin`, `border-width` e outros atalhos.
 - Variável `$nome` só vale como valor inteiro (`padding: $textfield-padding`); `padding: $a $b` não é resolvido.
+- Variável `$nome` também não é resolvida em propriedade `&` (`&lineColor: $token` vira Lua e dá erro de sintaxe).
+  Usar propriedade comum (`line-color: $token`) e ler em `onStyleApply` (modelo: `UITibiaGraph`).
+- `widget.onDestroy = funcao` (ou `onStyleApply` etc.) **esconde** o método de mesmo nome da classe, como
+  `UIWindow:onDestroy`. Para manter os dois: `connect(widget, { onDestroy = funcao })`.
 - Callbacks escritos no `.otui` (`@onClick:`, `@onKeyPress:`, `@onTextChange:` etc.) viram
   `function(self) ... end`. **Só recebem `self`.** Variáveis como `keyCode` ou `...` não existem ali.
   Quando o callback precisa dos argumentos, ligar em Lua: `widget.onKeyPress = funcao`.
@@ -47,8 +51,17 @@ armadilhas que já já causaram bugs e o jeito certo de contorná-las.
 - `UILabel` é `phantom` por padrão: não recebe clique.
 - `MiniWindow` não é focável: um `TextEdit` dentro dela não recebe o teclado só com o clique (ver a
   busca em `game_spelllist/spelllist.lua`).
-- Filho fora do retângulo do pai não é desenhado.
-- `setRotation` só gira o desenho; o clique continua no retângulo sem giro.
+- Filho fora do retângulo do pai não é desenhado. Vale em cadeia: um
+  filho que só encosta no pai aparece inteiro, mas um neto todo fora da área do avô não (ver `TibiaRectangleHighlight`).
+- **Widget não serve de chave de tabela**: o motor entrega o mesmo widget como valores Lua diferentes (o `==` funciona,
+  `tabela[widget]` não acha). Guardar por uma chave própria (`self.areaKey = {}`), como em `uiobjectdroparea.lua`.
+  Em tabela fraca (`__mode = 'k'`) é pior: percorrê-la **fecha o cliente**. Lista comum, tirando no `onDestroy`.
+- **Âncora em vizinho come 1 px**: `anchors.top: x.bottom` (ou `left: x.right`, `bottom: x.top`) encosta no último pixel do
+  vizinho, por cima dele. Para ficar colado a margem é 1, e para N px do QML é N+1.
+- `setRotation` só gira o desenho; o clique continua no retângulo sem giro. O descarte do que está fora da tela também
+  usa o retângulo sem giro: um filho de widget girado some se o retângulo original dele cair fora do painel (era o
+  defeito da mana baixa nas barras laterais). Para barras, usar a imagem `-vertical` sem girar.
+- Widget com imagem e tamanho 0 desenha a imagem no tamanho natural: esconder (`setVisible(false)`) em vez de zerar.
 - `UICheckBox` já alterna sozinho no `onClick` (`corelib/ui/uicheckbox.lua`); não acrescentar outro
   `@onClick` que alterne de novo.
 - Barra horizontal com alça quadrada pequena: `default-scroll: true` no `HorizontalScrollBar`.
@@ -65,6 +78,13 @@ armadilhas que já já causaram bugs e o jeito certo de contorná-las.
   última linha: `label:setTextAutoResize(false)` e `label:setHeight(label:getTextSize().height + 3)` depois
   de cada `setText`.
 
+- `setTextAlign(AlignRight)` (ou `AlignLeft`) no Lua deixa o texto no topo da caixa: para centrar na altura
+  use `AlignRightCenter`/`AlignLeftCenter`.
+- O texto de dica do `UITextEdit` só se define no OTUI (`!placeholder: tr('...')`): não há `setPlaceholder` no Lua.
+- `horizontalBox` com `align-right: true` soma o `spacing` ao contrário: `spacing: 5` sobrepõe os filhos em 5 px; usar
+  `spacing: -5` para ter 5 px de espaço.
+- Um filho com id `x` vira o campo `pai.x`: não guardar outro valor em `self.x` com o mesmo nome.
+
 ### Motor HTML (ex.: `game_forge`)
 
 - Texto e ícone lado a lado não são re-alinhados quando o valor muda.
@@ -74,8 +94,12 @@ armadilhas que já já causaram bugs e o jeito certo de contorná-las.
 - Elementos removidos por `*if` deixam a scrollbar deles para trás: envolver a lista num contêiner
   com o `*if`.
 - A scrollbar de `overflow: scroll` é criada como **irmã** da lista; dentro de um `flex` ela entra
-  na distribuição de espaço. Dar a cada lista uma caixa própria (`.transfer-list-box`) e
-  `flex-shrink: 0`.
+  na distribuição de espaço. Dar a cada lista uma caixa própria e `flex-shrink: 0`. Lista de itens para
+  escolher não passa por isso: usar o widget `TibiaItemSelectionGrid`, que tem a própria barra.
+- `*atributo` ligado a uma tabela só reaplica quando a **referência** muda: devolver a mesma tabela enquanto
+  nada muda e uma nova quando mudar. Alterar a tabela por dentro não atualiza o widget.
+- Função Lua passada direto a `g_dispatcher.*` é guardada no C++ por referência fraca: sem outra referência, o
+  coletor de lixo pode apagá-la antes ("attempt to call an expired lua function"). Usar `addEvent`/`scheduleEvent`.
 - A altura desenhada de um painel vem de `--image-size`, não de `height`.
 - Posicionamento absoluto é instável; preferir fluxo normal e espaçadores.
 - O primeiro seletor do CSS não tem quebra de linha antes; arquivos podem ter BOM UTF-8 e CRLF.
@@ -106,8 +130,8 @@ armadilhas que já já causaram bugs e o jeito certo de contorná-las.
   (antes da lista de reserva do `TibiaComboBox`; hoje funcionaria).
 - **Forge**: caixas de valor viraram widgets próprios (`forge_values.otui`, `ForgeDustValue` etc.)
   que posicionam o ícone sozinhos (`layoutForgeValue`), porque o HTML não realinhava.
-- **Forge, Transfer/Fusion**: scrollbar das listas saía do lugar dentro do flex; resolvido com
-  `.transfer-list-box` (165x82) e moldura por borda CSS em vez de imagem.
+- **Forge, Transfer/Fusion**: scrollbar das listas saía do lugar dentro do flex; as quatro listas são
+  `TibiaItemSelectionGrid` (165x82), com barra e moldura próprias.
 - **Store, carregando**: o ícone 32x32 de "carregando" esticava pelo quadro; passou a ser `icon`
   centralizado.
 - **Confirmação de compra**: um `@onClick` extra no checkbox anulava a alternância padrão; removido.

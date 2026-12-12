@@ -8,7 +8,7 @@ versao: "15.40"
 # Mini windows e containers: análise e plano
 
 Feito em 2026-12-09. Há código alterado no cliente (C++ e Lua) e no Canary local (fonte, build e exe instalado).
-Testado **offline com pacotes simulados** (`tests/lua/containers`, 9/9) e capturas de tela; **não testado em jogo**.
+Testado **offline com pacotes simulados** (`tests/lua/containers`, 11/11) e capturas de tela; **não testado em jogo**.
 
 ## 1. Fontes
 | Fonte | Versão | O que deu |
@@ -94,7 +94,7 @@ Canary local (fonte em `D:\canary-fork\canary` e `canary-main`, backup em `D:\OT
 - [x] Textos, marcadores, alturas, contorno, piscada
 - [x] Canary: 0x75 (fonte e build)
 - [x] Cabeçalho com imagens e espaços oficiais; maximizar como o QML (2026-12-09)
-- [x] Testes offline (`powershell -File tools\run_lua_tests.ps1 -Suite containers`, 9/9)
+- [x] Testes offline (`powershell -File tools\run_lua_tests.ps1 -Suite containers`, 11/11)
 - [x] Trocar o `canary.exe` (servidor fechado, backup; protocolo 1540)
 - [ ] Testar em jogo ([roteiro-teste](roteiro-teste.md)): ordenar, mover para Obtain, filtro do Store inbox, marcadores
 

@@ -14,7 +14,11 @@ Começado em 2026-12-10. O padrão visual do projeto em três camadas: **tokens*
 O oficial já tem um design system: o `TibiaStyle.qml`, um arquivo único de cores, fontes e medidas, e cerca de 100 componentes `Tibia*` (`TibiaButton`, `TibiaTextField`, `TibiaCheckBox`, `TibiaFrame1PixelDown`...). Os dois estão no QML compilado dentro do `client.exe`:
 
 - `TibiaStyle.qml`, já extraído: `D:\OT SERVER\PARSE-CLIENT\dados-protocolo\recursos-exe-1540\TibiaStyle.qml`.
-- Os componentes: `D:\OT SERVER\PARSE-CLIENT\ghidra-scripts\qml_unidade.py` (procurar a unidade pelo nome do componente e ler propriedades e expressões).
+- Os componentes e as janelas: **fonte QML original, com comentários**, dos 397 arquivos, em
+  `D:\OT SERVER\PARSE-CLIENT\dados-protocolo\recursos-exe-1540\qml\` (`TibiaMinimapRose.qml`, `MinimapPanel.qml`...).
+  Extraído do `client.exe` por `ghidra-scripts\extrair_qml.py`; para outra versão, rodar de novo com o outro executável.
+  É a primeira leitura: `grep -l TibiaX *` mostra quem usa. `qml_unidade.py` (desmontagem) só se faltar algum.
+- O que o QML delega ao C++ (`controller.onX()`): decompilar com `ghidra-scripts\consultar.ps1`.
 
 Regra: valor novo só entra no design system se vier daí. Medida que só uma tela usa fica na tela.
 
@@ -65,13 +69,23 @@ Fontes: o oficial usa Verdana do sistema e o projeto usa fontes bitmap. Só entr
 | `TibiaRadioButton` | `components/radiobutton.otui` | `TibiaRadioButton` | desmarcado, marcado, desativado, marcado desativado, grupo |
 | `TibiaButton` e cores `TibiaButtonBlue`, `Green`, `Gold`, `DarkGrey`, `VeryDarkGrey` | `components/button.otui` | `TibiaButton` (`color` "grey", "blue"...) | normal, pressionado, marcado (`$on`/`$checked`), desativado, largo |
 | `TibiaComboBox` (lista: `TibiaComboBoxPopupMenu`, `PopupScrollMenu` e seus `Button`) | `components/combobox.otui` | `TibiaComboBox` | normal, aberta (`$on`), desativada, lista aberta, estilo derivado sem lista própria |
+| `TibiaSunkenRectangle` | `components/frame.otui` | `TibiaSunkenRectangle` | estático: `TibiaFrame1PixelDown` com fundo `$tableview-background` (`#404040`) |
 | `TibiaFrame1PixelDown`, `TibiaFrame2PixelUpFilled` (e `Dark`, `UpsideDown`, `DarkUpsideDown`), `TibiaFrame2PixelUpFilledWithCaption`, `TibiaFrame3PixelFilled`, `TibiaFrame4Pixel` | `components/frame.otui` | mesmos nomes | todas no mostruário; título |
 | `TibiaHorizontalSeparator`, `TibiaVerticalSeparator` | `components/frame.otui` | mesmos nomes | horizontal, vertical, nome antigo |
 | `TibiaVerticalScrollBar`, `TibiaHorizontalScrollBar` | `components/scrollbar.otui` | `TibiaScrollBar` | lista longa, lista no fim, lista curta (alça cheia), horizontal no meio e no fim |
 | `TibiaTabBar`, `TibiaTabButton` | `components/tabbar.otui` | `TibiaTabBar`/`TibiaTabButton` (abas de cor da janela de roupa) | escolhida (`$on`/`$checked`), não escolhida, junção com a moldura, nome antigo |
 | `TibiaText` e variantes (`TibiaTextDefault`, `-Caption`, `-White`, `-WhiteCaption`, `-Error`, `-Warning`, `-Positive`, `-Negative`, `-Dark`) | `components/text.otui` | `TibiaText` (`styleType`) | cada estilo, desativado |
+| `TibiaClickableLink` | `components/text.otui` | `TibiaClickableLink` | normal, desativado; mãozinha ao passar o mouse |
+| `TibiaSunkenPillLabel` | `components/text.otui` | `TibiaSunkenPillLabel` | normal, desativado, texto cortado (com dica) |
+| `TibiaKeyValueRowLayout` | `components/keyvaluerow.otui` + `corelib/ui/uikeyvaluerowlayout.lua` | `TibiaKeyValueRowLayout` (`HouseRow`) | valor à esquerda ou à direita, com moeda, cortado (com dica) |
+| `TibiaDatePicker` | `components/datepicker.otui` + `corelib/ui/uitibiadatepicker.lua` | `TibiaDatePicker` | ano, mês e dia; os dias seguem o mês |
 | `TibiaGuiHelp`, `TibiaGuiHelpOrange`, `TibiaGuiHelpRed` | `components/guihelp.otui` | `TibiaGuiHelp` (`color`, `text`) | três cores, tooltip |
 | `TibiaIconButton`, `TibiaClearButton` | `components/iconbutton.otui` + `corelib/ui/uiiconbutton.lua` | `TibiaIconButton` (`sourceUp`, `sourceDown`, `tooltipTextChecked`) | só imagem: `-up` parado, `-down` pressionado ou marcado |
+| `TibiaAutorepeatIconButton` | `components/iconbutton.otui` + `corelib/ui/uiiconbutton.lua` | `TibiaAutorepeatIconButton` (`triggerFunction`) | como o `TibiaIconButton`; segurando, repete |
+| `TibiaIconSelectionButton`, `TibiaMinimapMarkSelectionButton`, `TibiaVipIconSelectionButton` | `components/iconselectionbutton.otui` + `corelib/ui/uitibiaiconselectionbutton.lua` | `TibiaIconSelectionButton` (QML `0x1c3e020`; `iconPath`, `iconOffset`) | livre (`button-textured-up`); pressionado ou marcado (`button-textured-down`) |
+| `TibiaMinimapRose` | `components/minimaprose.otui` + `corelib/ui/uitibiaminimaprose.lua` | `TibiaMinimapRose` | parado (`idle`), 8 direções com o mouse em cima, centro; céu em qualquer hora |
+| `TibiaMapLayersSlider` | `components/maplayersslider.otui` + `corelib/ui/uitibiamaplayersslider.lua` | `TibiaMapLayersSlider` | andar normal, escolhido, fora da faixa (cinza) e sem mapa (tudo cinza, sem linha nem marca) |
+| `TibiaItemSelectionGrid` | `components/itemselectiongrid.otui` + `corelib/ui/uitibiaitemselectiongrid.lua` | `TibiaItemSelectionGrid` | item comum, escolhido (borda branca por fora), com tier, quantidade e estrelas; lista vazia (a barra continua) |
 | `TibiaCurrencyView` | `components/currencyview.otui` + `corelib/ui/uicurrencyview.lua` | `TibiaCurrencyView` (`iconId`, `price`, `tooLowBalance`, `rightAligned`) | valor + moeda numa moldura escura |
 | `TibiaCurrentBalanceView` | `components/currencyview.otui` + `corelib/ui/uicurrencyview.lua` | `TibiaCurrentBalanceView` (`balanceType`) | saldo atual do jogador numa moeda; atualiza sozinho |
 | `TibiaCoinBalanceLongView` | `components/currencyview.otui` + `corelib/ui/uicurrencyview.lua` | `TibiaCurrentBalanceView` com `balanceType: TibiaCoinLong` | coins da Store: "total (Including: transferíveis)" |
@@ -79,15 +93,28 @@ Fontes: o oficial usa Verdana do sistema e o projeto usa fontes bitmap. Só entr
 | `TibiaContextMenuEntry`, `TibiaContextMenuCheckEntry` | `components/contextmenu.otui` | entradas do menu de contexto (QML `0x1798ea0`) | normal, mouse em cima (`#808080`), desativada, marcável marcada/desmarcada/marcada desativada |
 | `TibiaMenuSlider` | `components/menuslider.otui` + `corelib/ui/uimenuslider.lua` | `TibiaMenuSlider` (QML `0x1c4b840`) | linha com texto, `TibiaSlider` (`valueBar`) e "i" opcional; desativada; com moldura (`with-frame`) |
 | `TibiaPremiumStateButton`, `TibiaPremiumStateButtonFlat` | `components/button.otui` + `corelib/ui/uipremiumstatebutton.lua` | `TibiaPremiumStateButton` (QML `0x1c58da0`) | sem premium (azul, "Get Premium"), com premium (cinza afundado, "Premium", desativado), baixo (`Flat`, 23) |
+| `TibiaGetCoinsButton` | `components/button.otui` | `TibiaGetCoinsButton` (QML `0x1c37f70`) | normal, pressionado, desativado |
+| `TibiaPanelWithCaption` | `components/frame.otui` + `corelib/ui/uipanelwithcaption.lua` | `TibiaPanelWithCaption` (QML `0x1c56750`) | aberto (botão afundado), fechado (só a faixa, altura 19), `collapsible: false` (sem botão) |
+| `TibiaTutorialMarker` | `components/frame.otui` + `corelib/ui/uitutorialmarker.lua` | `TibiaTutorialMarker` (C++ `TTutorialMarkerQuickItem`, desenho no QML `0x1dd73a0`) | piscando; some com o alvo |
+| `TibiaRectangleHighlight` | `components/frame.otui` + `corelib/ui/uirectanglehighlight.lua` | `TibiaRectangleHighlight` (QML `0x1c6c590`) | visível, escondido pela tela, widget desativado (some) |
 | `TibiaScrollView` (e a chave `scroll-bar: true` em qualquer `UIScrollArea`) | `components/scrollview.otui` | `TibiaScrollView` | lista longa com barra própria, `prev` depois da área, roda do mouse, esconder e destruir |
 | `TibiaTableView` (`TibiaTableRow`, `TibiaTableCell`, `TibiaTableHeaderCell`) | `components/tableview.otui` | `TibiaTableView` | cabeçalho, linhas alternadas, linha escolhida, seta de ordem, sem cabeçalho, linhas lisas, barra |
 | `TibiaDisabledOverlay` (e o nome antigo `DitherCover`: `anchors.fill: parent`, `margin: 1`, escondido) | `components/disabledoverlay.otui` | `TibiaDisabledOverlay` | 32x32, 40x40, 61x16, cobertura recuada, xadrez de 1 px sem esticar |
 | `TibiaTextArea`, `TibiaReadOnlyTextArea` | `components/textfield.otui` | `TibiaTextArea` (`readOnly`, `maximumLength`) | texto longo com barra, só leitura, desativado, barra dentro da moldura |
+| `TibiaProficiencyPerk` | `components/proficiencyperk.otui` + `corelib/ui/uiproficiencyperk.lua` | `TibiaProficiencyPerk` (QML `0x1c598c0`) | ativo, inativo (cinza), mouse em cima do inativo, escolhido (brilho), modificado (selo de rank, brilho magenta), selecionado (setas), com cadeado, com selo de augment, não interativo |
+| `TibiaClampSelection` | `components/frame.otui` | `TibiaClampSelection` (QML `0x1c0d710`) | quatro setas em volta do item escolhido |
+| `TibiaObjectDropArea` | `components/droparea.otui` + `corelib/ui/uiobjectdroparea.lua` | `TibiaObjectDropArea` (QML `0x1c53ab0`) | parado (invisível), item em cima aceito (contorno branco), recusado (vermelho, `accepts: false`) |
+| `TibiaGraph` | `components/graph.otui` + `corelib/ui/uitibiagraph.lua` | `TibiaGraph` (QML `0x1c38510`) | sem dados, um valor (sem linha), linha, linha plana, 60 e 4 minutos, 3 e 4 números no eixo y, valores em `k`/`kk` |
+| `TibiaGauge` | `components/gauge.otui` + `corelib/ui/uitibiagauge.lua` | `TibiaGauge` (QML `0x1c365b0`) | sem valor, no alvo, abaixo, acima, nos dois extremos, espelhado (`mirrored: true`) |
+| `TibiaCalendarDay`, `TibiaCalendarDayCaption`, `TibiaCalendar` | `components/calendar.otui` + `corelib/ui/uitibiacalendar.lua` | `TibiaCalendarDay` (QML `0x1c08510`), `TibiaCalendarDayCaption` (`0x1c0b6c0`) e o `Calendar` em volta (`0x1703010`, `0x1c061f0`) | outro mês, mês visível (`$on`), hoje ou selecionado (`$checked`), inválido (`$disabled`); com e sem número, marcadores, eventos que não cabem |
+| `TargetSelection` (sem OTUI) | `corelib/ui/uitargetselection.lua` | `TibiaTargetSelection` (C++ `TTargetSelectionQuickItem` e `TTargetSelectionEventFilter`) | parado, esperando o clique (cursor de mira), escolhido, clique fora de um alvo, cancelado |
+| `TibiaSidebarPanel` (nome antigo `PhantomMiniWindow`) | `components/sidebarpanel.otui` + `corelib/ui/uisidebarpanel.lua` | `TibiaSidebarPanel` (QML `0x1c727f0`) | encaixado, arrastando (com fundo), solto na visão estendida |
 | `TibiaSidebarWidget`, `TibiaSidebarWidgetContents` (nomes antigos `MiniWindow`, `MiniWindowContents`) | `components/sidebarwidget.otui` + `corelib/ui/uiminiwindow.lua` | `TibiaSidebarWidget` (`caption`, `picSource`) | aberta, minimizada (19 px), título por `caption` e pelo `text:` antigo, ícone 12×12 e 11×11, título trocado pelo Lua |
 | `TibiaPanel2PixelUpFilledWithCaption` | `components/frame.otui` + `corelib/ui/uicaptionframe.lua` | `TibiaPanel2PixelUpFilledWithCaption` (`caption`, `innerMargin`) | título por `caption`, `text:` e `setText`; filhos ancorados dentro do recuo 22/5/5/5 |
 | `TibiaDialog`, `TibiaMainDialog`, `TibiaStaticDialog`, `TibiaStaticMainDialog` | `components/dialog.otui` | `TibiaDialog` (`caption`, `movable`, `onReturnPressedFunction`, `onCancelPressedFunction`) | janela de diálogo com título |
 | `TibiaMenuOptionCheckBox` | `components/menuoptioncheckbox.otui` + `corelib/ui/uimenuoptioncheckbox.lua` | `TibiaMenuOptionCheckBox` (`text`, `guiHelpText`, `shouldBeChecked`) | linha de opção de 22 px com moldura, caixa e "i" |
 | `TibiaFrame1PixelDownWithGuiHelp`, `-Centered` | `components/frame.otui` | `TibiaFrame1PixelDownWithGuiHelp` (`guiHelpText`, `guiHelpAlignVerticalCenter`) | moldura com o "i" no canto |
+| `TibiaProgressBarDoubleBars` | `components/progressbar.otui` + `corelib/ui/uiprogressbardoublebars.lua` | `TibiaProgressBarDoubleBars` (QML `0x1c62340`) | horizontal da esquerda e da direita, vertical, parte vazia, cheia |
 | `TibiaProgressBar`, `TibiaProgressBarSmall`, `TibiaSlimProgressBar` | `components/progressbar.otui` | `TibiaProgressBar` (`frameSource`, `backgroundSource`, `fillSource`, `fillPercentage`); `SlimProgressbar` | vazia, parcial, cheia, cores, pequena, fina, fundo cinza, texto por cima |
 | `TibiaSlider` | `components/slider.otui` | `TibiaSliderWithButtons` (`TibiaStyledSlider` no meio) | no mínimo, no meio, no máximo, sem faixa, nomes antigos, dica das setas |
 | `TibiaSpinBox` | `components/spinbox.otui` | `TibiaSpinBox` (`initialValue`, `minValue`, `maxValue`) | no mínimo, no meio, no máximo, desativado, ir ao mínimo/máximo, nome antigo |
@@ -163,6 +190,9 @@ esticada no oficial e repetida aqui). `WithCaption`: faixa `2pixel-up-header-smo
 - Separador (QML): linha escura e linha clara de 1 px (`skin/classic/horizontal-line-dark`/`-bright`, na
   vertical escura à esquerda), repetidas. No OTUI são os filhos `dark` e `bright`. As imagens
   `separator_horizontal`/`separator_vertical`, que eram planas e não oficiais, saíram de uso.
+- Caixa de lista, prévia ou texto com fundo: `TibiaSunkenRectangle` (QML, 3 usos, todos na Store), em vez de
+  `TibiaFrame1PixelDown` com `background-color: #404040`. Se a própria caixa rola, ponha `__class: UIScrollArea` na
+  instância (Home da Store). Outro fundo (`#363636`, `#414141`) continua em `TibiaFrame1PixelDown`.
 - `TibiaFrame1PixelDownWithGuiHelp` existe desde 2026-12-10 (ver Linha de opção). Sem componente ainda: `TibiaFrame3Pixel`
   sem fundo (2 usos no oficial).
 - Nomes antigos: `SunkenBox` = `TibiaFrame1PixelDown`, `RaisedBox` = `TibiaFrame2PixelUpFilled`, `TitledBox` =
@@ -287,6 +317,153 @@ premium (`setHasPremium(true)`, liga o `$on`) é cinza afundado, desativado, com
 Dica `get_premium`. Os ícones ficam em `data/images/game/premium/`. Saíram o `BigPremiumButton` (tira
 `ui/getpremium`, não oficial) e o "Get Premium" escrito por cima de um botão liso para outros idiomas (Reward Wall).
 
+Botão de comprar coins (QML `TibiaGetCoinsButton`: Store e Market): `TibiaButton` verde com "Get" e o
+`icon-tibiacoin` a `imageXOffset` 8 do centro, dica "Get Tibia Coins". O texto oficial é "Get" com 5 espaços no fim,
+que o empurram para a esquerda; aqui é o `text-offset`. A tela só dá a posição e o `@onClick`. A tira `ui/getCoins`
+(fora do rcc, moeda 1 px à direita) saiu das três páginas do Market.
+
+Painel com título que abre e fecha (QML `TibiaPanelWithCaption`: barra do mapa da Cyclopedia, filtro do Magical
+Archive): `TibiaFrame2PixelUpFilledWithCaption` com o botão `button-expand-12x12` a 3 px do canto. Clicar em qualquer
+ponto da faixa do título ou no botão alterna; fechado sobra a faixa (`captionHeight` + 2 = 19).
+
+- A tela dá a altura aberta em `height` e ancora o conteúdo a 5 dos lados e 22 do topo (17 da faixa + 5).
+- Chaves `expanded: false` e `collapsible: false`; Lua `setExpanded`, `isExpanded` e o evento `onExpandedChange`.
+- Fechar só corta o conteúdo (`clipping`), sem mexer na visibilidade dos filhos. Com o painel já fechado, mudar a altura
+  aberta é por `panel.expandedHeight`.
+- O painel oficial que não fecha (descrição de conquista, Character Auction) é igual à moldura com título.
+
+Mira que espera o clique num alvo (`TibiaTargetSelection`). No oficial não é QML: é um elemento C++ sem desenho posto
+sobre o mapa, o slot de container, a battle list e o slot da action bar, mais um filtro que toma o mouse enquanto a
+mira está ativa. Regras lidas no `client.exe` (filtro `FUN_1404e0730`, início `FUN_1404e0680`, fim `FUN_1404e0580`):
+
+- só o botão **esquerdo** escolhe, ao **soltar**; soltar qualquer botão encerra; apertar não chega a nada por baixo;
+- **Esc** é só da mira: apertar não faz nada e soltar cancela;
+- abrir um diálogo cancela a mira, e com diálogo aberto ela não começa (não reproduzido: as nossas janelas não são
+  todas modais, e as que pedem um item se escondem antes).
+
+```lua
+local started = TargetSelection.start(function(target, reason)
+    -- target: { kind = 'map', tile } | { kind = 'item', item } | { kind = 'creature', creature }, ou nil
+    -- reason: 'selected' | 'missed' (clique esquerdo fora de um alvo) | 'cancelled'
+end)                                  -- false: um menu está com o mouse
+TargetSelection.cancel(callback)      -- só se for essa a mira ativa; sem argumento, qualquer uma
+```
+
+O mouse e o cursor são devolvidos **antes** do callback, que pode abrir janela ou outra mira. Começar outra cancela a
+anterior; sair do jogo também. O callback tem de mostrar de volta a janela que escondeu, em qualquer `reason`.
+Ninguém mais cria widget com `grabMouse` para escolher alvo. Quem trata o aperto de Esc fora de `UIWindow` pergunta
+antes `TargetSelection.takesEscape()`. O cursor de mira, aqui e ao arrastar item, é `g_mouse.pushTargetCursor()` e
+`g_mouse.popTargetCursor()` (respeitam o cursor nativo). Usos: usar com, trocar com, mira de magia, Assign Object da
+action bar e dos hotkeys, hotkeys antigos, Imbuing e Quick Loot. Teste: suíte `targetselection`.
+
+Gráfico de linha no tempo (`TibiaGraph`): grade preta de 1 px sobre `backdrop-dark-grey`, linha `#CE1F16` de 2 px, números
+nos dois eixos e o nome de cada eixo dentro da grade. O eixo x é em minutos e termina em 0 (agora); o y começa em 0.
+
+```
+TibiaGraph
+  !y-label: tr('XP Per Hour')
+  !x-label: tr('Minutes')
+  minutes: 60            // largura da janela de tempo (4 no DPS, 60 nos demais)
+  label-count-y: 3       // números no eixo y (padrão 4); label-count-x: 5
+```
+
+```lua
+graph:addSample(valor)               -- valor deste momento; guarda uma hora
+graph:addSample(media, 'session')    -- outra série, guardada sem aparecer
+graph:setSeries('session'); graph:setMinutes(60)
+graph:setScale(1000)                 -- topo fixo; sem ele, o maior valor visível (mínimo 1)
+graph:clear()
+```
+
+- Medidas do `onPaint` oficial. `ASSUMED(15.40)`: a regra do topo do eixo y, que no oficial é calculada em C++.
+- A letra é a `Verdana10px` oficial (`data/fonts/otfont/verdana-10px-outline`, montada do `.fnt` do `rcc`): já tem contorno
+  e cor, usar com `color: white`.
+- A linha é desenhada pelo `UIGraph` do motor, que estica do menor ao maior valor; o componente entrega as alturas já em
+  pixels. Não usar `UIGraph` direto em tela nova. O bot (vBot) ainda usa.
+- Token não vale em propriedade `&` (o motor lê como Lua); por isso `line-color` e `line-width` são propriedades comuns.
+- Usos: XP, Loot, Supply, Impact (DPS e HPS) e Damage Input. Teste: suíte `graph`.
+
+Medidor com alvo (`TibiaGauge`): barra do vermelho ao verde (`gauge.png`, 13 px de altura), linha `black1` no meio, que é o
+alvo, e ponteiro embaixo. O ponteiro chega ao fim da barra com 50% de desvio do alvo, para os dois lados.
+
+```
+TibiaGauge
+  id: gauge
+  mirrored: true         // verde à esquerda: passar do alvo é ruim (só no Supply)
+```
+
+```lua
+gauge:setValues(atual, alvo)         -- move o ponteiro e escreve a dica "Current / Target"
+```
+
+- As pontas da barra (5 px) não esticam. As três partes são ícones, porque só o ícone espelha (`icon-mirrored`).
+- Sem alvo (0): ponteiro no meio enquanto o valor é 0 e no fim à direita com qualquer valor, como na conta oficial.
+- `ASSUMED(15.40)`: o espelho só no Supply; no oficial `isGaugeMirrored` vem do C++.
+- Usos: XP, Loot, Supply e Impact (DPS e HPS). Teste: suíte `gauge`.
+
+Calendário (`TibiaCalendar` e `TibiaCalendarDay`): 7 cabeçalhos de 14 px e 42 dias, segunda primeiro. Cada dia tem o
+separador de cima e o da direita **dentro** da célula (o da direita some na última coluna).
+
+```
+TibiaCalendar
+  id: calendar
+  weekday-format: short   // Mon, Tue...; sem a chave, o nome inteiro
+```
+
+```lua
+calendar:setMonth(2026, 12, function(noon, inMonth, cell)
+    return { valid = true, selected = false, events = {}, markers = {}, tooltip = {} }
+end)
+```
+
+- Os pixels que sobram da divisão vão um a um para as primeiras colunas e linhas, como no Qt.
+- Eventos: 14 px, de 16 em 16; `primary` e texto "Dialog" no mês visível, `secondary` e "Caption" fora dele; `mark`
+  põe o `*`. Só aparecem os que cabem (`maxVisibleEvents`); **não existe linha "+N more"**, os outros ficam na dica.
+- Dica de qualquer evento = a do **dia inteiro**: `Nome:` sublinhado, descrição e uma linha em branco entre eles.
+- Marcador (`markertype` do JSON: 0 sazonal, 1 recompensa): ícone ao lado do número, com dica própria. Evento com
+  marcador **não** vira linha.
+- Dia solto, fora de um mês (colunas do login): `entry-of-calendar: false`, que dá margem de 2 aos marcadores.
+- `cell:setPickable(true)` põe a mão sobre o dia. O clique num evento é um clique no dia (`cell.onClick`).
+- O arquivo carrega antes do `text.otui`: os textos herdam de `UILabel` com os tokens do `TibiaText`.
+- Usos: janela Event Schedule, colunas Active e Upcoming do login e data do Character Auction. Testes: suítes
+  `calendarday` e `charactertradewindow`.
+
+Área de soltar item (QML `TibiaObjectDropArea`): parte da janela que recebe ou recusa um item arrastado. No oficial é
+só a área (o contorno é de cada tela); aqui o contorno de 1 px e o cursor de recusa vêm juntos. Declarar por cima do
+conteúdo, é *phantom*.
+
+- `onObjectDropped(area, item, mousePos)` recebe o item; sem ele o soltar segue para os widgets de baixo (containers).
+  `accepts: false` recusa e nada embaixo recebe. `isObjectOver()` e `onObjectOver` dizem se há um item em cima.
+- Só reage a itens (criatura não) e não acende se outra janela estiver por cima.
+- Usos: containers (branco ou vermelho), resultado do Depot Search (vermelho) e caixa Cap/Soul do inventário
+  minimizado (branco). O mapa e os slots continuam com o `onDrop` próprio (`UIGameMap`, `UIItem`).
+
+Bloco do painel principal (QML `TibiaSidebarPanel`: minimapa, vida e mana, inventário, Store e botões). Arrasta-se só
+na vertical; troca de lugar com o vizinho visível quando a borda da frente passa do meio dele e, ao soltar, desliza
+para o encaixe em 50 ms.
+
+- A tela dá `height` e `&panelHeight`. O fundo (`background.png`) aparece só enquanto arrasta, como no oficial.
+- Durante o arrasto um `sidebarPanelSlot` guarda o lugar. Depois de uma troca, a coluna recebe
+  `onSidebarPanelsReordered`, e o `game_mainpanel` grava a ordem em `main_panel_order` (`config.otml`).
+- `setFreeMoving(true)` é a visão estendida (só do OTClient): o bloco volta a ser arrastado como mini janela.
+
+Marcador de tutorial (`TibiaTutorialMarker`, 9 usos no oficial): borda verde de 2 px, 10 px por fora do alvo, que vai
+de opaca a transparente e volta em 1 s. Criar dentro da janela (`g_ui.createWidget('TibiaTutorialMarker', janela)`) e
+chamar `marker:setTarget(widget)`; ele segue o alvo e some com ele.
+
+- No oficial só o tutorial gravado do próprio cliente o acende; nenhum pacote do servidor. Aqui só a janela de NPC o
+  usa (`setOkButtonTutorialMarker`), e nada a chama ainda.
+- Cantos retos (oficial: raio 5), porque o motor não tem raio de borda. A dica de texto ao lado do marcador, do mesmo
+  QML, não foi feita.
+
+Moldura de destaque (QML `TibiaRectangleHighlight`: atalhos com novidade, botão de menu, Store, Proficiência na barra
+de status e os botões "Replace" dos diálogos Reshape): `rectangle-highlight` (108x22) esticada, borda de 1, com
+margem -1, ou seja, **por fora** do widget, e visível só com o pai habilitado.
+
+- Declarar como filho do widget destacado (ou `anchors.fill: <id>` ao lado dele); a tela só mostra e esconde.
+- São quatro tiras medidas pelo Lua: o `image-border` do motor repete a borda em vez de esticar, e o motor não
+  desenha um neto que fica todo fora da área do avô. O `padding` do pai é descontado sozinho.
+
 Linha com slider (QML `TibiaMenuSlider`, 7 usos nas Opções): texto `TibiaText` que ocupa o resto ("<texto>
 <valor><unitSymbol>", ou "off" no mínimo com `offAtMinimum`), `TibiaSlider` de `sliderDefaultPreferredWidth` (175)
 e `TibiaGuiHelp` a `marginRelated` dele, com o espaço do "i" reservado mesmo sem texto (por isso o slider fica a
@@ -359,12 +536,60 @@ senão ela fica centrada. O ícone sai de `iconId` (`GoldCoin`, `TibiaCoin`, `Ti
 `LesserFragments`, `BountyPoints`... 22 moedas) e leva o nome da moeda como tooltip (textos do `client.en.qm`).
 Tokens `$currency-view-*`.
 
+- Medidas dos prints oficiais (Store, Forge, Roda): algarismos a 7 px do topo da caixa, 1 px entre o último e a moeda.
+- Promoção (`price` + `discountPrice` do QML): o texto da caixa é o preço a pagar e `setBasePrice("1,000")` põe o antigo riscado antes
+  dele (`TibiaStrikeoutText`, em `text.otui`); `setBasePrice(nil)` tira. Sem espaço, o antigo é cortado com "...".
 - Uso: `TibiaCurrencyView` com `icon-id:` e `right-aligned: true`; no Lua o valor é o texto da caixa
   (`caixa:setText(...)`), `setTooLowBalance(bool)` pinta de vermelho (estado `$on`) e `setIconId` troca a moeda.
 - O fundo é a imagem do próprio widget e a moldura oficial (vazada no meio) é um filho por cima: um filho de
   fundo cobriria o texto do widget, que é desenhado antes dos filhos.
-- O texto fica a 2 px do ícone (medido no saldo do Character Trade: ícone de 12 px a 3 px, texto a 17 px).
-- Fora do componente: preço riscado com desconto (`discountPrice`, só na Store).
+
+Link de texto (QML `TibiaClickableLink`, 2 usos: login e Select Character): `TibiaText` "Dialog" sublinhado
+(`defaultLinkFont`), mãozinha ao passar o mouse, sem som e sem outra cor. Só a área do texto é clicável.
+
+- Uso: `TibiaClickableLink` com `!text` e `@onClick`.
+- A linha é um filho de 1 px, 1 px abaixo da linha de base: a fonte sublinhada do cliente não é a Verdana Bold.
+- Link no meio de um texto longo é outro componente do oficial (`TibiaClickableText`); não usar este.
+
+Placa com texto (QML `TibiaSunkenPillLabel`, usada no oficial só na janela de dificuldade de boss): fundo rebaixado
+de 152x25 (`sunken-pill`, a `bds_player_box` oficial, borda de 7) e um texto "Dialog" no centro.
+
+- Uso: `setText` na própria placa; a largura pode mudar.
+- O texto ocupa a largura menos 10 de cada lado. Maior que isso, é cortado com "..." e o texto inteiro vira dica.
+- `getFullText()` devolve o texto antes do corte.
+
+Linha "rótulo: valor" (QML `TibiaKeyValueRowLayout`, 26 usos, todos na aba Houses): rótulo "Caption", 5 px, valor
+"Dialog" e, quando há, a moeda. Altura 15 (13 do texto do Qt + 2 do espaço entre linhas): usar com `spacing: 0`.
+
+```
+TibiaKeyValueRowLayout
+  key: Highest Bid:
+  key-width: 100          // largura fixa, texto à direita; sem ela o rótulo usa a própria largura
+  value-align: right
+  value-icon: /images/icons/icon-goldcoin
+```
+
+- No Lua: `setKey`, `setValue`, `setValueAlignment`, `setValueTextWidth`, `setValueFillWidth(false)` (moeda logo após o
+  número), `setValueTooltip`, `setValueIcon(imagem, margem)`.
+- `setValue` aceita uma lista do maior para o menor (`{ '11,002,002', '11,002 k', '11 kk' }`): mostra o primeiro que cabe.
+- O que não cabe é cortado com "..." e o texto inteiro vira dica.
+- A chave é `value-icon`, não `icon`: `icon` é do motor e desenharia outra imagem na linha.
+
+Escolha de data (QML `TibiaDatePicker`, 2 usos: saída e transferência de casa): três `TibiaComboBox` (ano 70, mês 50, dia 50)
+com "-" entre eles. Começa em amanhã e oferece dois anos (`years: 2`). A largura é calculada pelo componente.
+
+- `picker:getDate()` devolve ano, mês e dia; `getTimestamp()`, a meia-noite local; `setDate(ano, mês, dia)`;
+  `onDateChange(picker, timestamp)`.
+- Ao trocar de mês, o dia que não existe volta para 1 (regra do QML).
+- O componente não valida: quem usa mostra o `TibiaGuiHelp` vermelho ao lado (exemplo: `checkDate` em `house.lua`).
+- Para o servidor, mandar o server save do dia: `ServerTime.saveOf(picker:getDate())`.
+
+Horário do servidor: `ServerTime` (`corelib/servertime.lua`). O server save é às 10:00 de Berlim, com horário de verão
+(confirmado no `client.exe` 15.40). `saveOf(ano, mês, dia)`, `lastSave(agora)`, `format` ("2026-12-13, 10:00 CET") e
+`formatShort` ("Dec 13, 10:00 CET"). Usar em vez de somar horas à mão.
+
+Corte de texto: `widget:setElidedText(texto, largura)` (`corelib/ui/uiwidget.lua`) é o `elide ElideRight` do oficial e devolve
+`true` quando cortou. Usar em vez de escrever outro laço.
 
 Saldo atual do jogador (QML `TibiaCurrentBalanceView`, 11 telas: Cyclopedia, Forge, Imbuing, Market, Roda, Store,
 Proficiência, Character Trade, Prey): uma `TibiaCurrencyView` encostada à direita cujo valor, ícone e tooltip saem
@@ -408,6 +633,86 @@ desativado. Tooltip `tooltipText`, ou `tooltipTextChecked` quando marcado. A ima
   `signalcall(UIWidget.onStyleApply, self, name, node)` no começo (feito no `UIIconButton` e no `UIProgressBar`).
 - Botão com borda e texto não é botão de ícone: é `TibiaButton` com cor (`TibiaButtonBlue`,
   `TibiaButtonVeryDarkGrey`).
+
+Botão que repete enquanto apertado: o clique age **ao soltar**, com as teclas apertadas; segurando, começa depois de 350 ms
+e age a cada 60 ms, sem teclas (a repetição anda sempre de 1 em 1). Desativar, esconder ou soltar para.
+
+- Só imagem (QML `TibiaAutorepeatIconButton`): `TibiaAutorepeatIconButton` com `source:` e
+  `button.onTrigger = function(button, modifiers) ... end`. Continua mesmo se o mouse sair. Pontas do `TibiaSlider` e -1/+1 da Roda.
+- Com moldura (`autoRepeat` do `TibiaButton`): `g_mouse.bindAutoRepeat(button, function(button, modifiers) ... end, true)`;
+  para quando o mouse sai do botão. Setas das barras de rolagem, do `TibiaSpinBox` e das barras de ação.
+- `modifiers` vem de `g_keyboard.getModifiers()` no clique e é 0 na repetição; não leia o teclado dentro da função.
+- Teste: suíte `autorepeat`.
+
+Botão de escolha de ícone (QML `TibiaIconSelectionButton`): 16x16, marcável, com o ícone dentro da moldura
+`button-textured`. Serve para filtro (cada um liga e desliga) ou para escolher um entre vários (num `UIRadioGroup`).
+
+```
+TibiaIconSelectionButton
+  icon-source: /game_cyclopedia/images/icon-map-npc
+  icon-clip: 0 0 24 24     // obrigatório: é o tamanho do ícone
+  icon-offset: 10 6        // opcional
+```
+
+- Folha de ícones lado a lado: `button:setIconCell(indice)`. As duas folhas oficiais já têm variante:
+  `TibiaMinimapMarkSelectionButton` (40 marcas de 11x11) e `TibiaVipIconSelectionButton` (11 tipos de 12x12).
+- O `icon-offset` entra na conta do centro, como as margens do QML: `piso((16 - ícone - offset) / 2) + offset`. O NPC
+  (24x24, `10 6`) cai em 1,-1.
+- Espaço entre botões: 5 (`marginRelated`), ou seja, passo de 21.
+- O oficial não tem estado desativado nem imagem de mouse em cima.
+- Usos: "Edit Mark" do minimapa, "Edit VIP" e filtro de marcas do mapa da Cyclopedia. Teste: suíte `iconselection`.
+
+Rosa dos ventos (QML `TibiaMinimapRose`): imagem de 43x43 com uma área de clique só. A direção sai da posição do mouse:
+dentro de 1/3 do raio é o centro; fora, terços de cada lado.
+
+```lua
+rose.onRoseClick = function(rose, offsetX, offsetY)  -- -1, 0 ou 1; 0,0 = centralizar
+    map:scrollPixels(offsetX, offsetY, 12)
+end
+```
+
+- A hora chega sozinha a todas as rosas, inclusive às criadas depois: `UITibiaMinimapRose.setWorldTime(0 a 1)`, com
+  0 = meia-noite. Só o `game_minimap` chama (pacote `0xEF`).
+- Céu: a faixa oficial começa ao meio-dia; `x = -(124 * (hora + 0.5) % 124 + 6)`, repetida para não ter falha.
+- Distância: `UIMinimap:scrollPixels(x, y, pixels)` anda `arredondado(pixels / zoom)` quadrados. Minimapa 12 (constante do
+  `TMinimapController`), Cyclopedia 10 (`Cyclopedia.ROSE_PIXELS`). O mínimo de 1 quadrado é nosso: a câmera daqui não
+  anda fração de quadrado, e no zoom máximo a conta daria 0.
+- O centro volta ao personagem; nas casas, à casa escolhida.
+- Usos: minimapa, mapa e casas da Cyclopedia. Teste: suíte `minimaprose`.
+
+Controle de andares (QML `TibiaMapLayersSlider`): 20x67, andares 0 (alto) a 15 de 4 em 4 px.
+
+```lua
+slider.onLayerChange = function(slider, layer) ... end  -- só quando o usuário muda
+slider:setLayer(7)           -- posição do personagem ou do mapa; não avisa
+slider:setLayerRange(5, 7)   -- casas: os outros andares ficam cinza e não podem ser escolhidos
+slider:setNoLayers(true)     -- nenhuma casa escolhida
+```
+
+- Clicar acima do andar 7 sobe um, abaixo desce um, e em cima dele não faz nada. Arrastar 4 px ou mais leva direto ao
+  andar sob o mouse. A roda sobe e desce. Atalhos e outros botões usam `slider:changeLayer(n)`, que avisa.
+- **Imagem gerada, única exceção à regra do rcc**: o oficial desenha os andares por código (`Canvas`), sem imagem. A folha
+  `data/images/automap/maplayers.png` sai da mesma forma e das mesmas cores do QML, por `tools/gen_map_layers.py`.
+  O `automap-indicator-maplayers.png` do rcc é de versão antiga e tem outras cores.
+- Casas: a faixa vem da planta (`plan.pos.z` até `plan.pos.z + plan.size.z - 1`). `ASSUMED(15.40)`: o C++ do oficial não foi
+  lido, mas um print de casa com os andares 5 a 7 confere, e toda entrada de casa dos dados cai dentro da faixa.
+- Usos: minimapa, mapa e casas da Cyclopedia. Teste: suíte `maplayers`.
+
+Grade de escolher itens (QML `TibiaItemSelectionGrid`): slots de 34 em passo de 37, dentro de um `TibiaSunkenRectangle`.
+
+```lua
+grid:setItems({ { id = 3264, tier = 2, countText = '3', tooltip = 'sword', proficiencyLevel = 4, mastery = false } })
+grid:setItems(lista, true)               -- mesma lista com dados novos: mantém a rolagem
+grid:setSelectedKey('3264_2')            -- chave: entry.key, ou "<id>_<tier>" quando não há
+grid.onItemClick = function(grid, entry) ... end  -- a tela decide e chama setSelectedKey
+```
+
+- Tamanho: colunas x 37 + 17 de largura; `floor(linhas x 37) + 5` de altura. O padrão (4 x 2,1) é 165x82; com 5 colunas, 202.
+- A borda branca do escolhido fica 1 px **fora** do slot (36x36) e a rolagem acompanha o escolhido.
+- Estrelas de proficiência: prata, ou douradas com mastery, uma sobre a outra em 1 px.
+- No HTML: `<TibiaItemSelectionGrid *items="..." *selected-key="..." *item-click="..." onhover="...">`. A ligação compara
+  a lista por referência: devolva a **mesma tabela** enquanto nada muda e uma nova quando mudar (`ForgeController:gridItems`).
+- Usos: Forge (Fusion, Convergence Fusion, Transfer origem e destino) e Weapon Proficiency. Teste: suíte `itemgrid`.
 - Ao herdar `TibiaButton` numa entrada com filhos ancorados ao pai (ícone, seta), ponha `padding: 0`: o
   `padding: 0 5` do botão desloca os filhos. Com texto fora do centro (`text-offset: 25 1`), repita o deslocamento
   nos estados `$pressed`/`$checked`/`$on` somando 1 1 (o `TibiaButton` usa `1 2`, que é para texto centrado).
@@ -451,8 +756,31 @@ esticada) ou `-small` (1x12), 1 px para dentro (`fillOffset`). Alturas `progress
 - `TibiaSlimProgressBar` (QML `SlimProgressbar`): retângulo preto, borda 1, preenchimento de cor sólida 1 px para
   dentro, largura arredondada, altura `progressBarSlimHeight` 5; cor por `fill-color` ou `bar:setFillColor`.
   Usada no rastreador de mortes do Task Board.
+- `right-to-left: true` enche da direita para a esquerda (oficial `rightToLeft`).
+- `TibiaProgressBarDoubleBars`: duas barras na mesma moldura, usada só na barra de status (mana em cima, escudo de mana
+  embaixo). `bar:setPercents(cima, baixo)` de 0 a 100 e `bar:setFillSources(cima, baixo)`; cada preenchimento tem a
+  grossura da própria imagem `-tiny` (6 e 5 px). `vertical: true` enche de baixo para cima, com "cima" na coluna da
+  esquerda.
+- Barra de status (`UIStatsBar`): nos estilos default, compact e large a mana enche da direita
+  (`statsbar-right-to-left`), no parallel da esquerda. No large o escudo é uma barra própria: duas de 13 px, 1 px entre
+  elas. Nas laterais as barras usam as imagens `-vertical`, sem giro.
 - `ProgressBar` (cor sólida, texto no widget; fila de espera, updater, analyser, criaturas) **não** mudou: não há
   equivalente oficial direto para esses usos.
+
+Ícone de bônus da Proficiência (QML `TibiaProficiencyPerk`): quadro de 96 (`proficiencyPerkSize` 48 vezes
+`proficiencyPerkScaleFactor` 2) com tudo centrado: célula de 32 da folha oficial, moldura de 38 e brilho de 40, todos
+ampliados 2x sem suavizar. O componente só desenha; as regras ficam na janela (`game_proficiency`).
+
+- `setPerkImage(folha, recorte)`, `setAugmentImage(folha, recorte)` (`nil` esconde), `setShaped`, `setRank`,
+  `setPerkTooltip`. Estados: `setActive`, `setHighlighted`, `setSelected`, `setLocked`, `setInteractive`; clique em
+  `onPerkPressed`.
+- Inativo: cinza pelo shader `widget_grayscale` (`corelib/shaders/grayscale.frag`, Rec. 601, igual à `saturation` -1 do
+  `MultiEffect`); com o mouse em cima, metade cinza e metade cor (-0,5). Não existe folha cinza pronta.
+- Brilho: 27 quadros de 150 ms; verde, ou magenta quando o bônus foi modificado. O selo de rank tem imagem própria para
+  o inativo (`backdrop_manipulation_rank_disabled`).
+- `TibiaClampSelection`: setas de 7 px (`clamp_selector`) dentro do widget; `anchors.fill` no item com margem
+  `-(marginToParent + 7)`, porque o motor não desenha filho todo fora do pai. O giro do motor usa um pixel inteiro como
+  centro; as margens de 1 px do estilo corrigem isso.
 
 Controle deslizante (QML `TibiaSliderWithButtons`): linha sem espaço `[seta][trilho][seta]`; setas
 `skin/classic/slider-button{left,right}-up` (`-down` apertada), que repetem segurando, com a dica "Hold Shift, Ctrl,
@@ -534,14 +862,38 @@ Levantamento de 2026-12-10, nos `.otui` de `modules/`:
 | Market: as 6 tabelas (ofertas do item, Minhas Ofertas e histórico, venda e compra) | feito em 2026-12-11, testado offline com ofertas simuladas. Larguras do QML: ofertas do item nome 244, quantidade e preços 130, data o resto (150); Minhas Ofertas e histórico item o resto, quantidade 60, preços 85, data 150 e Status 70 (Minhas Ofertas deixa os 70 vazios, como o oficial). Uma linha por oferta: saiu a paginação que só desenhava as linhas visíveis (o Lua das tabelas caiu de 3294 para 2358 linhas e o `.otui` de 2342 para 1124, com os estilos `MarketOfferWidget`/`MarketCurrentWidget`/`MarketHistoryWidget` e os cabeçalhos feitos à mão); oferta que não dá para aceitar fica apagada (`#808080`); a oferta escolhida continua escolhida quando a lista volta do servidor. Corrigido junto: o histórico ligava a rolagem à barra de Minhas Ofertas (as duas abas tinham o mesmo id). Em português, "Quantidade" e "Preço por peça" não cabem nas colunas oficiais de 60 e 85: a coluna leva `shortText` ("Qtd.", "Preço/peça"), usado só quando o título inteiro não cabe (em inglês fica "Amount" e "Piece Price") |
 | `TibiaDisabledOverlay`: as 18 coberturas copiadas à mão (action bar ×5, Cyclopedia ×2, Depot Search, Imbuing, roupa, Reward Wall, Spell List, Store, Try Hireling, Task Board ×2, Gem Atelier, `DitherCover`) | feito em 2026-12-11, testado offline (xadrez conferido pixel a pixel em 4 tamanhos). A `ditherpattern.png` local era 32x32 e passou a ser a oficial de 40x40 (mesmo xadrez); onde a imagem era esticada sem repetir (Charms da Cyclopedia em 40x40) os quadrados deixam de crescer. As 5 da action bar deixaram de segurar o mouse, como no oficial. Ficam como estavam: a `opacity` 0.65/0.85 da roupa e do Try Hireling (não há no oficial; foi ajuste aos prints) e a cobertura do Forge, que é HTML/CSS |
 | `TibiaTextArea`: Bug Report (`ReportText`, 6 caixas), livro/carta (`game_textwindow`), descrição do VIP e Quest Log (só leitura) | feito em 2026-12-11, testado offline (componente com texto longo, só leitura e desativado; janela de livro aberta por `onGameEditText` simulado). As caixas desenhadas com `border-width` deram lugar à moldura oficial; a barra fica a 1 px da borda. Ficam como estavam: `MultilineTextEdit` do Loot Splitter, do `client_textedit` e do `InputBoxTextEdit` (sem tela oficial correspondente), e os campos do bot |
-| `TibiaSidebarWidget`: os 25 cabeçalhos copiados à mão (Skills, VIP, Battle, Party, containers, Depot Search, Trade, Prey, Quest Tracker, Imbuements, Unjustified Points, Spell List, Bestiary Tracker, Kill Tracker, 10 analisadores, bot) | feito em 2026-12-11, testado offline (Skills, VIP, Battle aberta e minimizada, container, Depot Search, Quest Tracker, Prey). Unificado: título em Verdana negrito `#909090` (havia `#9d9d9d`, `#dfdfdf` e fonte monocromática), minimizada com 19 px (era 20, com a borda de baixo cortada), largura 176 (era 192; os painéis já davam 176). Removidos os widgets vazios do cabeçalho (`miniwindowHeaderBevel`, `bevelHighlight`, `bevelShadow`, `miniwindowHeaderBorder`). O Prey desenhava o próprio `text` no meio do cabeçalho; não desenha mais. Ficam como estavam: os botões extras do OTClient (cadeado, nova janela, filtro, menu), a faixa de redimensionar sem o ícone `windowresizer.png`, `MiniQtWindow`/`MiniQtScrollableWindow` (menu de baixo do login) e `PhantomMiniWindow` (painel principal) |
+| `TibiaSidebarWidget`: os 25 cabeçalhos copiados à mão (Skills, VIP, Battle, Party, containers, Depot Search, Trade, Prey, Quest Tracker, Imbuements, Unjustified Points, Spell List, Bestiary Tracker, Kill Tracker, 10 analisadores, bot) | feito em 2026-12-11, testado offline (Skills, VIP, Battle aberta e minimizada, container, Depot Search, Quest Tracker, Prey). Unificado: título em Verdana negrito `#909090` (havia `#9d9d9d`, `#dfdfdf` e fonte monocromática), minimizada com 19 px (era 20, com a borda de baixo cortada), largura 176 (era 192; os painéis já davam 176). Removidos os widgets vazios do cabeçalho (`miniwindowHeaderBevel`, `bevelHighlight`, `bevelShadow`, `miniwindowHeaderBorder`). O Prey desenhava o próprio `text` no meio do cabeçalho; não desenha mais. Ficam como estavam: os botões extras do OTClient (cadeado, nova janela, filtro, menu), a faixa de redimensionar sem o ícone `windowresizer.png`, `MiniQtWindow`/`MiniQtScrollableWindow` (menu de baixo do login) (o `PhantomMiniWindow` do painel principal virou `TibiaSidebarPanel`) |
 | Bloco com título: as 26 cópias com `t2pixel-up-frame-borderimage` (imagem **fora** do rcc oficial: cabeçalho desenhado sobre a moldura) em Blessings, Social, Cyclopedia (Character, Bestiary, Bosstiary, Boss Slots, Charms, Houses ×2, Map, Bestiary Tracker), Highscores, Imbuing, Proficiency, Wheel (×6), Fragment Workshop (×3), Gem Atelier | feito em 2026-12-11, testado offline (7 estilos criados e capturados; texto pelo estilo e pelo Lua). Mudanças: título a 1 px (alguns estavam a 2 ou deslocados −1); o Imbuing perdeu o título duplicado; `CharStoreSection` põe as linhas no filho `rows`; os `Panel` trocados mantêm `phantom`. Depois, o Forge (HTML/CSS) passou para `2pixel-up-frame-borderimage` + faixa `2pixel-up-header-smoother` no `.transfer-header` (captura da aba Transfer) e os arquivos `t2pixel-up-frame-borderimage.png` e `_2.png` foram apagados. Fica como estava: nenhuma tela antiga foi passada para o painel com recuo, porque os filhos delas têm margens medidas a partir da borda |
 | Áreas com rolagem e barra irmã declarada à mão (131 pares `vertical-scrollbar`) | feito em 2026-12-11: todas usam a barra própria. Primeiro 37 áreas de 30 arquivos; depois as outras 94 (mini janelas e seus módulos, Market, Cyclopedia, Outfit, Store, Stash, Inspect, Reward Wall, roda, console, Terminal, Character Trade, Report, campos de texto, bot). Posição da barra medida antes e depois em 97 delas: igual em 91; mudaram de propósito Server List, `dev_otui` ×3 (barra de 10 px passou a 12, a oficial) e Select Character (a barra estava 7 px acima da lista desde a troca do diálogo; agora acompanha a lista). As 13 sem medida (Cyclopedia Items ×5 e Magical Archives ×2, Proficiency, roda ×3, grade da Cyclopedia ×2) foram calculadas pelas âncoras. `padding-right` que já reservava a barra caiu 12; `$!on: width: 0` saiu (o estado nunca era aplicado: a barra fica sempre `on`); o Lua de Depot Search, mini janela e roupa deixou de mexer na barra que não existe mais ou passou a usar `padding-right` |
+| Molduras douradas de destaque (atalhos `ui/highlight`, barra de status `topbar/highlight-proficiency-button`, botão de menu, Replace da Roda em 5 widgets) | feito em 2026-12-11: `TibiaRectangleHighlight`; os 3 Replace da Proficiência, que não tinham a moldura, ganharam |
+| Ícone de bônus da Proficiência (`BonusIcon` com 9 filhos, `ProficiencyPerkCard` ×4 e tabela de opções, cada um com a sua cópia; 14 folhas de ícones ampliadas fora do `rcc`) | feito em 2026-12-12, testado offline: `TibiaProficiencyPerk` e `TibiaClampSelection`; folhas oficiais de `images/proficiency/`, magias pela folha de magias e selos pela `icons-skillwheel-smallperks`. Corrigido pelo QML: brilho verde animado (era parado), 150 ms por quadro (era 60), brilho só no bônus escolhido, selo de rank em 32 px na janela principal, cadeado e bloqueio de troca fora da zona de proteção, linha da tabela com 119 px |
+| Contorno ao arrastar item (`lockedFrame` e cursor feitos no `containers.lua`) | feito em 2026-12-11, testado offline: `TibiaObjectDropArea`. Novos: soltar item na caixa Cap/Soul do inventário minimizado (`slotDragDropped(0)`; `ASSUMED(15.40)`: posição 0 no pacote de mover) e contorno vermelho no Depot Search |
+| Gráficos dos analisadores (6: XP, Loot, Supply, DPS, HPS, dano recebido; cada um com 3 widgets e imagens recortadas com os textos dentro) | feito em 2026-12-12, testado offline: `TibiaGraph`. Corrigidos: o Supply mostrava "Loot Per Hour"; o eixo y começava no menor valor, não em 0; o tempo não batia com os números do eixo x (os pontos eram só espalhados na largura); um golpe no mesmo instante do cálculo dava DPS `inf`. O clique direito em XP, Loot e Supply abre o menu, como no oficial. Saiu o valor ao passar o mouse, que o oficial não tem |
+| Medidores com alvo dos analisadores (5: XP, Loot, Supply, DPS, HPS; cada um com a própria conta) | feito em 2026-12-12, testado offline: `TibiaGauge`. Corrigidos: a barra não era a imagem oficial; o ponteiro ia de 0 ao dobro do alvo, e no oficial vai de -50% a +50%; o Supply não era espelhado; campo de alvo vazio dava erro de Lua; o alvo novo de Loot e Supply só aparecia depois de o valor mudar. O clique direito em XP, Loot e Supply abre o menu, como no gráfico |
+| Calendários (janela Event Schedule com 42 células e linhas desenhadas no `bottommenu.lua`; colunas do login em `UICalendar`; data do Character Auction) | feito em 2026-12-12, testado offline e comparado com os prints oficiais de 2026-11-28 (grade, cores, ordem e ícone iguais; sobra o espaçamento da fonte): `TibiaCalendar`/`TibiaCalendarDay`. Corrigidos pelo executável: menor `displaypriority` em cima e empate pelo nome (estava ao contrário), dica do dia inteiro, evento com marcador só como ícone, sem "+N more"; no login, Active começa e termina no server save e Upcoming mostra o próximo dia com eventos (era amanhã). Saíram `uicalendar.lua` e `30-calendar.otui` |
+| Botões de escolher ícone (3 cópias com moldura de 1 px: marcas no "Edit Mark", tipos no "Edit VIP", filtro de marcas do mapa da Cyclopedia) | feito em 2026-12-12, testado offline e comparado pixel a pixel com os prints oficiais (botões iguais nas três telas): `TibiaIconSelectionButton`. Corrigidos: moldura oficial texturizada, botão de 15 para 16 no "Edit Mark", janela de 283x215 para 285x218, ícones do filtro 1 px fora, dicas próprias de NPC, passagem e casa |
+| Rosa dos ventos (3 cópias: minimapa, mapa e casas da Cyclopedia; 8 botões cada e a conta do céu em 2 lugares) | feito em 2026-12-12, testado offline e comparado pixel a pixel com 3 prints oficiais em horas diferentes (iguais): `TibiaMinimapRose`. Corrigidos: a seta acende com o mouse em cima (era só ao apertar); faltava o vidro sobre o céu; o céu estava atrasado em cerca de 2 horas do jogo e usava uma faixa editada; o centro não funcionava na Cyclopedia; cada clique andava 1 ou 2 quadrados, e agora 12 px (minimapa) ou 10 px (Cyclopedia); dica que faltava |
+| Controle de andares (3 cópias mais um estilo sem uso) e botões de zoom/mapa do minimapa e do mapa da Cyclopedia | feito em 2026-12-12, testado offline e comparado com 4 prints oficiais (só o fundo de pedra difere): `TibiaMapLayersSlider` e `TibiaIconButton`. Corrigidos: cores dos andares (a folha antiga do rcc não é mais usada pelo oficial); arrastar e roda do mouse, que não existiam; linha dupla; nas casas, só os andares da casa podem ser escolhidos e os outros ficam cinza; rosa e controle 1 px à esquerda no minimapa; dicas que faltavam |
+| Linhas "rótulo: valor" das casas (`HouseRow`, `HouseGoldRow`) | feito em 2026-12-12, testado offline (suíte `houses`); detalhes comparados com 2 prints oficiais: `TibiaKeyValueRowLayout`; as sete telas de ação seguem o `HousesInfoDialog.qml` (sem print). |
+| Data da saída e da transferência de casa (era uma lista de 30 dias) | feito em 2026-12-12, testado offline (suíte `houses`), sem print oficial: `TibiaDatePicker`, com os avisos (`TibiaGuiHelp`) e a confirmação de guildhall do `HousesInfoDialog.qml` |
+| Placas com o nome dos jogadores na dificuldade de boss (`BossDifficultyPlayer`) | feito em 2026-12-12, testado offline (suíte `bossdifficulty`) e medido contra o print oficial: `TibiaSunkenPillLabel`; na mesma janela, molduras, separadores e placas 1 a 3 px corrigidos e a ordem dos nomes igual à do QML |
+| Links de texto (2, cada um com um sublinhado) | feito em 2026-12-12, testado offline e comparado com o print oficial do Select Character: `TibiaClickableLink` no "Forgot password and/or email" do login e no "... and many more!" da lista de personagens. Sem print do login para comparar |
+| Preços da Store (`StorePrice`, com faixas e textos de promoção próprios) | feito em 2026-12-12, testado offline (suíte `storelist`) e medido contra 4 prints oficiais: `TibiaCurrencyView` com `setBasePrice`, `TibiaStrikeoutText`, `TibiaButtonBlue`. Corrigido no componente, para todas as telas: o valor ficava no topo da caixa (`AlignRight` no Lua é topo; o certo é `AlignRightCenter`) |
+| Janela "Confirmation of Purchase" da Store (feita por um print antigo, com Yes/No) | feito em 2026-12-12, testado offline (suíte `storeconfirm`); refeita pelo QML da 15.40 com `TibiaMainDialog`, `TibiaText`, `TibiaSunkenRectangle`, `TibiaMenuOptionCheckBox`, `TibiaHorizontalSeparator`, `TibiaButtonBlue` e `TibiaButton`. Sem print da 15.40 para comparar |
+| Caixas afundadas com fundo `#404040` (cor e moldura escritas em 14 lugares) | feito em 2026-12-12, testado offline (capturas iguais às de antes, fora a fase da textura da borda de 1 px na Store): `TibiaSunkenRectangle`. Usos: Store (Home, descrição, confirmação de compra), escolha de mundo, histórico de Blessings e do Reward Wall, Depot Search, Quick Loot, Cyclopedia (Items, Charms, Character) e `TibiaItemSelectionGrid`. Saiu o `ItemsFrame` |
+| Botões que repetem segurando (`bindAutoPress` em 3 lugares, cada um com um tempo; setas das barras de ação sem repetição) | feito em 2026-12-12, testado offline e botões da Roda comparados com o print oficial: `TibiaAutorepeatIconButton` e `g_mouse.bindAutoRepeat`. Corrigidos: a ação saía ao apertar (no oficial é ao soltar); na Roda o clique ignorava Shift/Ctrl, o botão direito usava 50 com Shift e podia gastar mais pontos do que havia livres, e dava para clicar em +1 só olhando a roda; dicas de por que o botão está desativado; setas das barras de ação com ícone e dica oficiais. Saiu o `ActionBarLayout.lua`, cópia que o `ActionBarOptions.lua` sobrescrevia |
+| Grades de escolher item (4 listas HTML na Forge e `ItemBox` na Weapon Proficiency) | feito em 2026-12-12, testado offline e comparado com prints oficiais da Forge vazia e da Proficiency: `TibiaItemSelectionGrid`. Corrigidos: borda do escolhido por dentro do slot (no oficial é por fora); espaço de 2 px entre itens na Forge (no oficial 3); a lista de destino do Transfer sumia sem item de origem (no oficial fica vazia); filtros e busca da Proficiency 1 px altos e lista 1 px mais baixa que a oficial |
+| Mira de escolher alvo (cinco cópias de `grabMouse` com cursor: interface, action bar, hotkeys, Imbuing, Quick Loot) | feito em 2026-12-12, testado offline (inclusive com clique e Esc reais na janela do cliente): `TargetSelection`. Corrigidos: no Quick Loot cancelar deixava a janela escondida; na action bar o botão direito também escolhia e um tile vazio dava erro de Lua; Imbuing e hotkeys ignoravam o cursor nativo; Esc só cancelava a mira de magia. O slot da action bar ainda não é alvo (no oficial é) |
+| Blocos do painel principal (`PhantomMiniWindow` ×4) | feito em 2026-12-11, testado offline (arrasto simulado): `TibiaSidebarPanel`. Antes o bloco se soltava da coluna e a ordem se perdia no login. Saiu o `background.png` a 60% por cima da moldura, que o oficial não tem com o bloco parado. O bloco de Premium do oficial não existe aqui |
+| Marcador de tutorial do botão Buy/Sell (borda e pisca feitos no `npc_trader.lua`) | feito em 2026-12-11, testado offline: `TibiaTutorialMarker` |
+| Painéis que abrem e fecham (mapa da Cyclopedia ×3 com `MapPanel`; filtro do Magical Archive, que era um menu) | feito em 2026-12-11, testado offline: `TibiaPanelWithCaption`. No mapa o título sumia com o painel fechado e só o botão respondia ao clique. O filtro ganhou as opções oficiais (nível, vocações, grupos, conta, runas e instantâneas). `ASSUMED(15.40)`: como as opções se combinam e quais começam marcadas (é C++ no oficial) |
+| Botão "Get" de Tibia Coins (Store montado à mão, Market ×3 com a tira `ui/getCoins`) | feito em 2026-12-11: `TibiaGetCoinsButton`; o do histórico do Market chamava uma função que não existia |
 | Linhas de opção com slider nas Opções (`OptionText` com `HorizontalQtScrollBar` dentro, `OptionScaleScroll`, `OptionScaleScrollMarked`) | feito em 2026-12-11: 37 linhas são `TibiaMenuSlider`; `OptionScaleScrollMarked` (sem uso) saiu |
 | Controles deslizantes (`HorizontalScrollBar`, `HorizontalQtScrollBar`, cerca de 60 usos: Opções, Market, quantidade, Store, mapa da Cyclopedia) | feito em 2026-12-10: herdam o `TibiaSlider`; 40 linhas repetidas saíram de 12 arquivos |
 | Abas de cor da janela de roupa (desenhadas com bordas à mão) e `TabBarButton` | feito em 2026-12-10: usam o `TibiaTabButton` sobre a `TibiaTabBar` |
 | Barras de abas no topo das janelas (Forge com imagens de texto pronto, Cyclopedia `CyclopediaTab`, Social `SocialTab`/`SocialTabActive`, Task Board `TaskBoardTab`, Roda `WheelTabButton`) | feito em 2026-12-11: todas são `TibiaDialogTabBar` (Cyclopedia e Social compactas, com 200 e 150); o Forge usa os ícones oficiais `icon-fusion/-transfer/-conversion/-history` e o texto traduzível |
 | Abas do console (`ConsoleTabBarButton`, botão de só leitura) | feito em 2026-12-10: imagens oficiais `console-tab-passive`/`-active`; a tira `console_button` saiu |
+| Mana com escudo na barra de status (duas barras empilhadas e 4 ramos por estilo no `statsbar.lua`) | feito em 2026-12-11, testado offline: `TibiaProgressBarDoubleBars`; mana da direita para a esquerda como no QML; escudo também nas barras laterais; corrigido preenchimento baixo que sumia nas laterais |
 | Barras de progresso montadas à mão: Boss Slots (Cyclopedia) e barra semanal do Task Board | feito em 2026-12-10: usam o `TibiaProgressBar`; testes `taskboard` 53/53 e `cyclopedia` 5/5 |
 | Barras de progresso montadas à mão: Bestiary, Bosstiary e Boss Slots (segmentos), Prey, Imbuing, Reward Wall, Aniversário, rastreador do Task Board | feito em 2026-12-10: usam `TibiaProgressBar`/`TibiaSlimProgressBar`; saíram `BestiarySegment`, as imagens `imbui-progress`/`imbui-timer-bg` e as faixas do aniversário desenhadas linha a linha; testes `cyclopedia` 5/5, `taskboard` 53/53, `rewardwall` 11/11, `anniversary` 8/8 |
 | Estilos de texto das telas com o texto `Dialog` copiado (40) | feito em 2026-12-10: herdam `TibiaText` |

@@ -22,7 +22,7 @@ confirmada em jogo em 2026-12-02.
 | Byte de opção e posição no `TALK` 0x96 | `src/client/protocolgamesend.cpp` (`sendTalk`), `Game::talkAimed` | feito, **jogo** |
 | Target Options na janela Assign Spell | `modules/game_actionbar/logics/ActionAssignmentWindows.lua`, `html/spells.html` | feito, **offline** e **jogo** |
 | Lógica dos modos | `modules/game_spellaim/spellaim.lua` | feito |
-| Crosshair | `modules/game_interface/gameinterface.lua` (`startSpellAim`, `finishSpellAim`) | feito, clique real no mapa **sem teste** |
+| Crosshair | `modules/game_interface/gameinterface.lua` (`startSpellAim`) e `modules/corelib/ui/uitargetselection.lua` | feito, clique real no mapa **sem teste** |
 | Servidor | Canary `parseSay`, `spells.cpp` (`applyInstantSpellDirection`), `spell_aim.lua` | feito, **jogo** |
 
 ## 2. Achados da mira
@@ -195,6 +195,9 @@ Avatar of Balance, grupos de recarga, posturas, Swift Foot e magias da Roda, já
 informou "correto", também sem detalhar caso a caso.
 
 **Fase 1: crosshair (só Lua). Feita em 2026-12-05, offline; testada em jogo pelo usuário em 2026-12-05.**
+- **Trocado em 2026-12-12 (offline, sem novo teste em jogo)**: a espera do clique é o `TargetSelection` (ver
+  `docs/referencia/design-system.md`), o mesmo de todas as miras. `cancelSpellAim`, `finishSpellAim` e
+  `onMouseGrabberRelease`, citados abaixo, não existem mais. Esc cancela ao **soltar** a tecla, como no `client.exe`.
 - Feito em `game_interface/gameinterface.lua`: `getSpellAimPosition` (mapa devolve o tile, entrada da battle list
   devolve a posição da criatura, qualquer outro widget cancela) e `cancelSpellAim`, chamado no `onGameEnd`.
   O clique na battle list é `ASSUMED(15.40)`. Cancelar com Esc não foi feito (falta conferir no oficial).
@@ -362,6 +365,8 @@ informou "correto", também sem detalhar caso a caso.
     hover dentro de 1 unidade em 1008 de 1008 pixels. **Testado em jogo pelo usuário (2026-12-05): correto.**
   - Os demais ícones de perk (`icons-0` a `icons-8`) não foram tocados: a versão cinza deles vem pronta na própria
     folha.
+- **2026-12-12:** as folhas `icons-9.png`/`icons-9-off.png` deixaram de ser usadas: a Proficiência desenha a célula da folha
+  oficial de magias (2x sem suavizar) e o cinza sai do shader, com a mesma regra medida na quinta rodada.
 - **Sexta rodada (2026-12-05)** — Magical Archive: restrição e runas como no cliente oficial 15.40 (QML do Magical
   Archive e `spells.json`, campo `runeParams`).
   - Regra oficial: o cabeçalho e a aba Combat Stats mostram os dados de **uso** (para runa, a runa em si); a aba Rune

@@ -48,7 +48,7 @@ Character Auction e destino do clique nos banners da Home: ver a seção "Penden
 
 ## Promoção na Store (preço antigo e prazo)
 
-Desde 2026-12-03 o painel do produto (`chooseOffert` em `modules/game_store/game_store.lua`) mostra, sob o preço em coins de uma oferta com `state == STATE_SALE`, as linhas "Before: <basePrice>" (só se for maior que o preço) e "Ends in <tempo>" (`validUntil` em segundos desde 1970, que o servidor envia como `os.stime() + dias * 86400`; formato `Nd`, `Nh` ou `Nm`; some se já passou). Widget `StoreSaleLabel` em `game_store.otui`. O botão de token não recebe essas linhas. Fonte oficial: o client.exe tem os ids `store_offer_state_sale`, `store_offer_sale_short/description`, `store_offer_sale_timed_day/hour/minutes` e a cor `storeColorSale`; os textos em inglês e a cor vermelha `#d33c3c` são `ASSUMED(15.40)`. Testado só offline (pacotes simulados); a lista de produtos continua só com o selo.
+Desde 2026-12-12 a promoção segue o oficial: nas listas, na Home e no painel do produto o preço antigo aparece riscado dentro da caixa de preço, e o tooltip traz o desconto e o tempo (`-20%, 3 d left`, `getSaleShort` em `modules/game_store/game_store.lua`). Os textos antigos "Before: / Ends in" saíram. Regras em `docs/referencia/catalogo-modulos.md` (Store).
 
 ## Indicador no botão Store (pacote 0x19)
 

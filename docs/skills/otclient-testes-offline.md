@@ -17,7 +17,9 @@ temporário `mods/zz_tmp_shot`, scripts PowerShell e comparação de imagens.
 - O cliente precisa estar **fechado** (o teste abre o `otclient.exe` da raiz).
 - O teste cria `mods/zz_tmp_shot` (`autoload`, prioridade 9999), espera, fecha o cliente e **apaga**
   o módulo. Conferir no fim que não sobrou `zz_` em `mods/`.
-- Backup e restauração de `config.otml` e `settings/clientoptions.json` em toda rodada.
+- Backup e restauração de `config.otml`, `settings/clientoptions.json`, `minimap.otmm` e `minimap/minimapmarkers.bin` em
+  toda rodada: disparar `g_game.onGameEnd` grava um mapa vazio por cima do minimapa explorado do usuário
+  (`tools/run_lua_tests.ps1` já protege os quatro).
 - Versão simulada: sempre a fixa, `g_game.setClientVersion(g_game.getFixedClientVersion())` **e**
   `g_game.setProtocolVersion` correspondente (sem o segundo, desenhar itens derruba o cliente). Não simular outra
   versão: o cliente é de versão única (`docs/referencia/versao-unica.md`).

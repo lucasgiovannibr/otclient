@@ -167,8 +167,9 @@ Extensão só nossa (não existe no oficial):
 - Janela 841x559 refeita pelo print, imagens oficiais (`bossdifficultysel/`, pódio, `animation-fire-bowl` com 9 quadros
   de 32x48), chamas animadas, nome e roupa do boss pelo `g_things.getRaceData(raceId)`.
 - Lê 0x2F tipos 0, 1 e 2; envia 0xC2 (ações 0 Start, 1 Cancel, 2 mudança de nível; Fase 6). Só o líder edita; valor acima do teto volta ao máximo.
-- 5 casas sempre visíveis; 1ª string na casa de baixo, no centro (`PLATE_OF_STRING = {3,1,2,4,5}`, ASSUMED); nome longo
-  cortado com "...".
+- 5 casas sempre visíveis (`TibiaSunkenPillLabel`), na ordem do QML oficial (`BossDifficultySelectionDialog.qml`): 1ª
+  string na casa de baixo, no centro; 2ª à esquerda em cima; 3ª à direita em cima; 4ª à esquerda embaixo; 5ª à direita
+  embaixo (`PLATE_OF_STRING = {3,1,5,2,4}`). Nome longo cortado com "..." e inteiro na dica.
 - Cooldown (opcode 229): casa desativada com borda vermelha de 1px; Start Fight desativado com tooltip.
 - Textos em `data/locales/pt.lua`; testes em `tests/lua/bossdifficulty` (21/21, cliente real, pacotes simulados).
 - Rótulo "Select Difficulty:" para o líder e "Selected Difficulty:" para os outros (texto do cliente oficial).
@@ -225,7 +226,7 @@ Fases 1 a 6) foi rodado em jogo: o usuário relatou que os testes passaram (sem 
 |---|---|---|
 | A1 | Jogador em cooldown | o oficial deve barrar na alavanca com "You have to wait..." (como as alavancas antigas) e não ter tooltip de cooldown: não há texto disso no `client.en.qm`. A janela com cooldown é pedido do usuário (2026-12-04) e fica como extensão |
 | A2 | Fechar a janela (tipo 1) | **confirmado em 2026-12-04**: o tradutor oficial fecha a janela no tipo 1 |
-| A3 | Ordem das casas e líder no centro | pelo print com um jogador só |
+| A3 | Ordem das casas e líder no centro | **resolvido em 2026-12-12**: ordem lida no QML oficial 15.40 (`playerNames[0]` no centro) |
 | A4 | Ação 2 do 0xC2 | **resolvido em 2026-12-04**: é a mudança de nível do líder (não pré-visualização); o servidor manda o tipo 2 a todos. Cancel de quem não é líder fecha para todos: `ASSUMED(15.40)` |
 | A5 | Nível escolhido lembrado por líder e boss (em memória) | sem fonte |
 | A6 | Mensagem "You unlocked difficulty N against X." | inventada; o oficial pode não ter. Em `BD.MSG_UNLOCKED` (`nil` desliga) |

@@ -31,7 +31,7 @@ diagnosticar por que uma imagem não aparece. Cobre `config.otml`, `clientoption
 - Opção `confirmStorePurchases` (client_options, padrão `true`, gravada no `config.otml`):
   em Opções > Misc. > Gameplay, "Confirm Store Purchases". Desligada, "Buy" compra direto.
   A janela de confirmação a desliga quando o usuário marca "Do not show this dialog again!"
-  **e** confirma com "Yes"; marcar e clicar "No" não muda nada. O botão Reset da aba a religa.
+  **e** confirma com "Buy"; marcar e clicar "Cancel" não muda nada. O botão Reset da aba a religa.
 - Chave antiga `store_skip_purchase_confirmation`: se existir, a Store a apaga na primeira compra
   e desliga a opção (migração).
 

@@ -79,8 +79,8 @@ componentes e comparação lado a lado.
 - **Store**: janela de 780x537 medida a partir de quatro prints (Home, Premium Time, Blessings,
   Bundles). Menu com botões `button-grey-up/down`, painéis com `2pixel-up-frame-borderimage`,
   listas com `1pixel-down-frame`, preço com fundo escuro (`ui/price-box`).
-- **Confirmation of Purchase**: a fonte que bate com o print é `verdana-11px-antialised`
-  (larguras 148/173/91/342 px contra 147/169/89/339 no print).
+- **Confirmation of Purchase**: segue o `StorePurchaseConfirmationDialog.qml` da 15.40 (380 de largura, Buy/Cancel),
+  não o print antigo de 384x210 com Yes/No. Regras em `docs/referencia/catalogo-modulos.md` (Store).
 - **Cuidado com nomes de fonte**: o nome usado é o `name:` de dentro do `.otfont`, não o nome do
   arquivo. `Verdana Bold-11px-low-space.otfont` se chama `Verdana Bold-11-px-lowspace`; com o nome
   errado o cliente cai na fonte padrão em silêncio (só aparece "Font ... not found" no log).

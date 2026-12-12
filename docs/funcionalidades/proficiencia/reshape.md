@@ -95,7 +95,7 @@ mandados reais vem sempre 1). (Levantamento original: o Canary descartava as aç
 `proficiency.otui` tem o botão "Modify" (desativado) e o campo de custo (250 fixo, `MODIFY_COST` em
 `proficiency.lua`), e as imagens oficiais `icon_manipulation*.png`, `backdrop_manipulation_rank*.png` e
 `backdrop_weaponmastery_manipulate_highlight.png` (a última entrou na tarefa do destaque, ver "Destaque e selo") estão em
-`modules/game_proficiency/images`.
+`modules/game_proficiency/images` (desde 2026-12-12 os dois `backdrop_*` ficam em `data/images/proficiency`).
 
 ## Resultado da descompilação no Ghidra (até agora)
 
@@ -252,6 +252,27 @@ proficiency_shape.otui,proficiency_reshape.otui,proficiency_data.lua,const.lua}`
   Soulhexer e o 262 em nenhuma arma oficial: o mapeamento Ice/Terra segue não provado.
 - **Testes automatizados:** ver `docs/praticas/build-e-testes.md`.
 
+## Ícone do bônus (2026-12-12)
+
+Substitui o que esta página diz sobre `BonusIcon`, `iconPerks`, `setAugmentSeal`, `setManipulateHighlight`,
+`setPerkHoverTint` e as folhas `icons-0` a `icons-9`. Fonte: QML do `TibiaProficiencyPerk` (`0x1c598c0`) e da janela
+principal (`0x1cd2360`) do `client.exe` 15.40.
+
+- O ícone é o componente `TibiaProficiencyPerk` nas quatro telas (árvore, Shape, Reshape, opções). `setPerkIcon(icone,
+  perk)` põe imagem, selo e rank; `showPerkState(icone, escolhido)` põe os estados. Ver `docs/referencia/design-system.md`.
+- Imagens: folhas oficiais de 32 px em `data/images/proficiency/`; magias pela folha de magias (`SpellInfo.clientId`);
+  selos pela `icons-skillwheel-smallperks`. As folhas antigas tinham a mesma ordem (conferido célula a célula; as de magia
+  eram o tile ampliado 2x, pixel a pixel). O cinza sai do shader. As 29 imagens antigas de
+  `modules/game_proficiency/images` foram apagadas.
+- Só o bônus escolhido brilha; o modificado que não está escolhido não brilha mais.
+- **Cadeado e troca** (`canEditPerksForLevel`): nível completo que já tem bônus salvo no servidor só se troca dentro da
+  zona de proteção; fora dela os ícones do nível mostram o cadeado e o clique só seleciona. Nível completo sem bônus salvo
+  se escolhe em qualquer lugar. O cadeado acompanha `onStatesChange` com a janela aberta.
+- Clicar no bônus já escolhido não faz nada (antes desfazia a escolha ainda não aplicada; para isso existe o Reset).
+- Diferença que resta: o QML separa nome e efeito da dica com uma linha em branco (`%1\n\n%2`); aqui seguem juntos,
+  como nos prints conferidos em 2026-12-03.
+- Testado offline (capturas das quatro telas e suíte `proficiency`, 25 testes). Não testado em jogo.
+
 ## Ajustes depois do teste em jogo (2026-12-03)
 
 - **Dust no Shape:** `updateDustFields` (ligado a `onResourcesBalanceChange`) também chama `refreshShapeDialog` quando o
@@ -318,7 +339,7 @@ prints do cliente oficial, com `NewMainWindow`, `TitledBox` (card), `SunkenBox`,
   Omega Strike, Armor Penetration); a versão cinza deles é uma aproximação (o filtro original não foi reproduzido).
 - **Bigorna do Shape**: é `proficiency/icon_forge.png` do rcc (20x20) ampliada 2x, copiada para `modules/game_proficiency/images/`.
 - **Lista "Perk Shaping Options"** (646x660, escala ~0,6 do print oficial): campo de busca com botão de limpar, linha de
-  cabeçalho e tabela de linhas de 138px (nome sobre a moldura dourada do ícone; células "Effect at Rank 0/10" com linhas de grade; cores medidas no print oficial: coluna Perk `#484848` (igual ao fundo da janela), células de efeito e cabeçalho `#363636`, linhas de grade escuras `#2d2d2d`, texto `#c0c0c0`).
+  cabeçalho e tabela de linhas de 138px (desde 2026-12-12, 119px, a conta do QML) (nome sobre a moldura dourada do ícone; células "Effect at Rank 0/10" com linhas de grade; cores medidas no print oficial: coluna Perk `#484848` (igual ao fundo da janela), células de efeito e cabeçalho `#363636`, linhas de grade escuras `#2d2d2d`, texto `#c0c0c0`).
 - **Sem sobreposição**: ao abrir Shape, Reshape ou Options, a janela principal da proficiência e a janela que pediu saem de cena (`hide`) e voltam ao fechar (`syncMainWindow`, `hideDialogForChild`). A caixa de confirmação (`confirm`) também esconde tudo o que estiver visível e devolve ao fechar (`coveredByConfirm`).
 - **Diferenças que restam**: a escala do Shape é estimada, pois o print é um quadro de vídeo reduzido; a fonte dos botões grandes é
   `Verdana Bold-11px`, a dos pequenos (Cancel, Close) `cipsoftFont`.

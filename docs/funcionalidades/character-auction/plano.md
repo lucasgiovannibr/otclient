@@ -415,7 +415,8 @@ Refinamento por blocos (2026-12-06), cada bloco ampliado e comparado com o print
 - **Card travado** (seletor aberto ou página 3): cada texto vai para `#777777` e os ícones ficam esmaecidos; a
   opacidade do painel não chega aos filhos.
 - **Seletor de argumento**: título de categoria com 26px (linha a 22px), ícone a 3px e texto a 18px.
-- **Calendário**: 253x193, número do dia a 1px do canto, cabeçalho do mês em `#363636`, linha "End time:"
+- **Calendário**: desde 2026-12-12 é o `TibiaCalendar` do design system, com as medidas do executável 15.40 (moldura de
+  250, linha do mês de 20 em `#484848`, separadores dentro das células) no lugar das dos prints de 2021; linha "End time:"
   centrada inteira sob o calendário.
 - **Listas** (condições e resumo): ícone a 6px, 13px por linha de texto também nas linhas quebradas.
 - **Rodapé**: botões a 6px um do outro.

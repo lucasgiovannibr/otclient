@@ -38,6 +38,7 @@ já existe muda só pela migração descrita mais abaixo.
 | Bloco com título (card) | `TibiaFrame2PixelUpFilledWithCaption` (nome antigo `TitledBox`): `2pixel-up-frame-borderimage` + cabeçalho `2pixel-up-header-smoother` de 17px |
 | Bloco em relevo sem título | `TibiaFrame2PixelUpFilled` (nome antigo `RaisedBox`; borda 2) |
 | Caixa afundada (lista, slot, prévia) | `TibiaFrame1PixelDown` (nome antigo `SunkenBox`; borda 1) |
+| Caixa afundada com fundo `#404040` (lista, texto) | `TibiaSunkenRectangle` |
 | Campo escuro (saldo, preço) | `DarkField` (`backdrop-dark-grey` repetida + borda afundada de 1px) |
 | Desativado | `TibiaDisabledOverlay` por cima (`anchors.fill: parent`; `DitherCover` já vem recuado 1px e escondido), ou cor `#707070` |
 | Item | `Item` (34px, `item.png`) e as regras de "Itens reutilizáveis" |
@@ -69,7 +70,7 @@ já existe muda só pela migração descrita mais abaixo.
 |---|---|---|
 | `TitledBox` | card: relevo de 2px + filho `title` (17px, `2pixel-up-header-smoother`, `Verdana Bold-11px` `#909090`, `text-offset: 0 1`) | `BlessPanel`, `SocialBox`, `CharTitledBox`, `HouseCard` (`Frame`), blocos de Highscores, Imbuing, Proficiency e Cyclopedia; `PreySlot`, que já é assim |
 | `RaisedBox` | relevo sem título | `PreyRaised`, `CharRaised` |
-| `SunkenBox` | afundada de 1px, sem fundo | `PreySunken`, `CharBox`, `ItemsFrame` (com `background-color`), `ArchiveFrame` |
+| `SunkenBox` | afundada de 1px, sem fundo | `PreySunken`, `CharBox`, `ArchiveFrame` |
 | `DarkField` | campo de valor com textura e borda afundada, texto centralizado | `PreyField`, `CharBackdrop`, `CharmPriceBox`, `MapValueBox` |
 | `DitherCover` | quadriculado sobre controle desativado, recuado 1px (herda o `TibiaDisabledOverlay`) | `OutfitDither` e as coberturas de Imbuing, Cyclopedia e action bar |
 
@@ -131,7 +132,7 @@ mais alto que o oficial.
 | Afundada (lista, prévia, slot) | `PreySunken`, `CharBox`, `ItemsFrame`, `ArchiveFrame` | `1pixel-down-frame` (centro transparente) | 1 |
 | Afundada pequena (`SmallReversedQtPanel`) | `10-panels.otui` | `2pixel-up-frame-borderimage-dark-upside-down` | 2 |
 
-`1pixel-down-frame` não tem fundo: a cor vem de `background-color` (`ItemsFrame` usa `#404040`) ou da
+`1pixel-down-frame` não tem fundo: a cor vem de `background-color` (com `#404040` é o `TibiaSunkenRectangle`) ou da
 textura da janela por trás.
 
 ### Campo escuro (valores, preços, saldos)
@@ -244,8 +245,13 @@ Moldura e figura de produto não esticam: imagem pequena usa `icon` com `icon-al
 | Abas | `TibiaTabBar` atrás + `TibiaTabButton` (nome antigo `TabBarButton`); ver `docs/referencia/design-system.md` | 64x18, fonte pequena `#C0C0C0` | escolhida se abre para a moldura de baixo |
 | Linha de opção com caixa e "i" | `TibiaMenuOptionCheckBox` com `id`, `!text` e `!gui-help` | 22 de altura | ver `docs/referencia/design-system.md` |
 | Valor com moeda (preço, custo) | `TibiaCurrencyView` com `icon-id` e `right-aligned`; valor por `setText`, falta de saldo por `setTooLowBalance` | 104x20 |
+| Link de texto | `TibiaClickableLink` com `!text` e `@onClick` | o do texto | ver `docs/referencia/design-system.md` |
+| Placa rebaixada com um nome | `TibiaSunkenPillLabel` com `setText` (corta com "..." e mostra dica) | 152x25 | ver `docs/referencia/design-system.md` |
+| Linha "rótulo: valor" | `TibiaKeyValueRowLayout` com `key`, `key-width` e `value` | 15 de altura, `spacing: 0` | ver `docs/referencia/design-system.md` |
+| Escolha de data | `TibiaDatePicker` | aviso com `TibiaGuiHelpRed` a 5 px | ver `docs/referencia/design-system.md` |
 | Saldo do jogador (ouro, coins, fragmentos, dust...) | `TibiaCurrentBalanceView` com `balance-type`; não escrever no Lua: a caixa se atualiza sozinha | 104x20 | ver `docs/referencia/design-system.md` |
 | Botão só de imagem (limpar, setas, zoom, fechar) | `TibiaIconButton` com `source:` (`-up`/`-down`); `TibiaClearButton` para limpar busca | o da imagem | ver `docs/referencia/design-system.md` |
+| Botão que repete segurando (-1/+1, setas) | `TibiaAutorepeatIconButton` com `onTrigger` (só imagem) ou `g_mouse.bindAutoRepeat` num `TibiaButton` | o da imagem | ver `docs/referencia/design-system.md` |
 | Ícone de ajuda ("i") | `TibiaGuiHelp` (cinza), `TibiaGuiHelpOrange`, `TibiaGuiHelpRed`; texto em `!tooltip` | 12x12 | ver `docs/referencia/design-system.md` |
 | Texto | `TibiaText` (`Dialog`, `#C0C0C0`) e variantes `TibiaTextCaption`, `-White`, `-Error`, `-Warning`, `-Positive`, `-Negative`; ver `docs/referencia/design-system.md` | Verdana Bold 11 | desativado `#707070` |
 | Barra de progresso | `TibiaProgressBar`, `TibiaProgressBarSmall`, `TibiaSlimProgressBar` (fina, cor sólida); ver `docs/referencia/design-system.md` | 20 ou 14 de altura | cor por `fill-source`; texto em `bar.label` |
@@ -434,10 +440,9 @@ Highscores e pela Cyclopedia. Ficou assim:
 | `icons/icon-locked`, `icons/icon-unlocked` | `icon-locked`, `icon-unlocked` | action bar (Lua), `game_interface`, Wheel | `game/actionbar/locked`/`unlocked` (movidos), `ui/actionbar/locked`, `game/wheel/icon-locked`/`-unlocked` |
 | `icons/icon-arrow`, `icon-arrow-disabled` | sim | Highscores, Bestiary, Bosstiary | `game_highscore/images/prev*` (movidos), `game/actionbar/icon-arrow*`, `arrow-disabled`, `ui/icon-arrow*`, `game_cyclopedia/images/icon-left-arrow*` |
 | `icons/icon-arrow-right`, `-disabled` | não existe (espelho da esquerda) | Highscores, Bestiary, Bosstiary | `game_highscore/images/next*` (movidos), `game/actionbar/icon-arrow-right*`, `game_cyclopedia/images/icon-right-arrow-disabled` |
-| `icons/icon-arrowskip`, `-disabled` | sim | Highscores | `game_highscore/images/first*` (movidos), `game/actionbar/arrow-skip*`, `icon-arrowskip*` |
+| `icons/icon-arrowskip`, `-disabled` | sim | Highscores, action bar | `game_highscore/images/first*` (movidos), `game/actionbar/arrow-skip*`, `icon-arrowskip*` |
 | `icons/icon-arrowskip-right`, `-disabled` | não existe | Highscores | `game_highscore/images/last*` (movidos), `game/actionbar/icon-arrowskip-right*` |
 | `game/actionbar/slot-actionbar` | `slot-actionbar` | só a action bar | `actionbarslot`, `item-background` |
-| `game/actionbar/arrow-left` | | só a action bar | `ui/actionbar/arrow-left` |
 
 As setas da direita da action bar (`icon-arrow-right`, `icon-arrowskip-right`) diferiam dos espelhos em 10 e 2
 pixels e não eram usadas; ficaram os espelhos exatos, que já eram usados pelos Highscores. Os demais pares
@@ -626,7 +631,7 @@ Ficaram onde estavam, sem as cópias:
 | `ui/miniwindow/button-expand-12x12-up`, `-down` | Cyclopedia `map/` |
 | `ui/window`, `ui/panel_flat` | Store; `ui/panel_lightflat` (mesma figura). Em 2026-12-11 `panel_flat` (não oficial) saiu: os usos passaram à moldura oficial `1pixel-down-frame` |
 | `topbuttons/icon-questtracker-widget` | Quest Log (sem uso) |
-| `automap/automap_indicator_maplayers` | Cyclopedia `houses/` |
+| `automap/automap_indicator_maplayers` | Cyclopedia `houses/`. Em 2026-12-12 saiu de uso: `TibiaMapLayersSlider` usa `automap/maplayers` |
 
 Todas as referências eram caminhos completos (inclusive `Helpers.rightArrow` da Forge, que tinha `.png`). Pixels
 iguais, nenhuma tela muda. Conferido: LuaJIT nos Lua alterados, nenhum caminho quebrado (`/images/ui/up` do

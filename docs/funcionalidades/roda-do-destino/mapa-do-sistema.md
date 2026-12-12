@@ -224,7 +224,7 @@ Fragment Workshop e o diálogo Reshape). Teste **offline** (jogador e pacotes si
   da roda aparece por baixo.
 - Shaders de widget: `image-shader:` e `setImageShader` **não existem**; só `shader:` no OTUI e `setShader(nome)`. O shader precisa
   multiplicar por `u_Color` e `u_Opacity`, senão a opacidade do widget é ignorada. O cinza dos graus travados e das gemas em
-  encaixe travado usa `wheel_grayscale` (`modules/game_wheel/shaders/`).
+  encaixe travado usa `widget_grayscale` (`modules/corelib/shaders/`, registrado em `corelib/ui/uiproficiencyperk.lua`).
 - Painel Information parado: aviso de Premium (laranja) para conta free, texto de ajuda para Premium.
 - Revelation Perks em ordem alfabética, com "Gift of Life", nome cortado com "..." e ⓘ por linha; ⓘ nos títulos Conviction Perks e
   Vessels; Mitigation "0%".
@@ -264,7 +264,7 @@ Onde está:
   `GemAtelier.closeReshapeDialog`, `ACTION_CONFIRM_RESHAPE`), `styles/gemMenu.otui` (`ReshapeDialog` 574x236, `ReshapeModCard`),
   `wheel.lua` (liga o evento; fecha o diálogo ao esconder a janela), `pt.lua` ("Mod atual", "Novo mod", "Manter", "Substituir").
   Um 0xC5 tipo 1 sem pedido pendente não abre nada. Enquanto o diálogo está aberto, um escudo cobre a janela da Roda.
-- A moldura dourada do botão Replace (botão padrão do diálogo) é a imagem oficial `rectangle-highlight.png` do rcc (108x22, borda de 1 px, miolo transparente), copiada para `data/images/ui/`, sobre o pixel externo do botão (uma borda ancorada divide o pixel com a âncora). É montada em quatro tiras esticadas (`image-clip`), porque `image-border` repete a borda e deixa uma emenda no degradê. No print a moldura parece mais pálida que a imagem (compressão do print ou outra origem): conferir em jogo.
+- A moldura dourada do botão Replace é o componente `TibiaRectangleHighlight` (imagem oficial `rectangle-highlight.png`, 1 px por fora do botão, como no QML `0x18798b0`); ver `docs/referencia/design-system.md`. No print a moldura parece mais pálida que a imagem (compressão do print ou outra origem): conferir em jogo.
 - **Luz que corre na moldura do Replace**: no cliente oficial uma luz percorre a borda dourada (relato do usuário; no print a
   borda esquerda e a de cima estão quase brancas). No `client.exe` não há recurso para isso: `TibiaRectangleHighlight` é um
   `BorderImage` parado e o `ButtonHighlightAnimation` (folha `button-store-animation.png`) é o brilho diagonal **dentro** do
@@ -344,3 +344,14 @@ No cliente:
   ASSUMED(15.40).
 
 - Lista de gemas do Atelier: 12 por página (3 filas de 4), como no oficial; eram 8 (`GEMS_PER_PAGE`, `num-lines` em `gemMenu.otui`).
+
+## Parte 9: botões de pontos (2026-12-12)
+
+Regras lidas no QML (`SkillWheelTileInformation.qml`) e no `client.exe` 15.40, testadas offline (suíte `autorepeat`):
+
+- Passo de -1/+1 e do botão direito: 1; Shift 10; Ctrl 100; os dois 1000 (`getPointStep`). Segurar -1/+1 repete de 1 em 1.
+- Adicionar é limitado pelos pontos livres e pelo que cabe na fatia; tirar, pelo que a fatia tem (`addPoints`, `removePoints`).
+- Botão direito na fatia: sem tecla enche; com tecla soma o passo (Alt sozinho = 1); fatia cheia, ou sem pontos livres, é esvaziada.
+- `changeState` 1 soma e tira, 2 só soma, qualquer outro só mostra. `canAddPoints` sozinho é a regra das fatias, usada também
+  para conferir os pontos que vêm do servidor; para o jogador, usar `canIncrease`.
+- O painel atrás dos botões (`addArea`, `rmvArea`) diz por que estão desativados, com os textos oficiais.
