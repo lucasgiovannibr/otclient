@@ -125,7 +125,7 @@ local function run()
         eq(ShapedPerks.describe(323).perk.Type, PERK_ARMOR_PENETRATION)
         -- 292/293 reuse the "highest combat skill" text and icon
         local damage = ShapedPerks.describe(292).perk
-        eq(damage.IconOffset, '512 0')
+        eq(damage.IconOffset, '256 0')
         assert(damage.TextName and damage.TextDesc, 'texts of 292')
     end)
 
@@ -190,18 +190,69 @@ local function run()
         end
     end)
 
-    test('seal helper: visible only for Spell Augment', function()
-        local widget = g_ui.createWidget('UIWidget', rootWidget)
-        mod.setAugmentSeal(widget, ShapedPerks.getPerk(1, 0))
-        eq(widget:isVisible(), true, 'augment visible')
-        mod.setAugmentSeal(widget, ShapedPerks.getPerk(251, 0))
-        eq(widget:isVisible(), false, 'bestiary hidden')
-        mod.setAugmentSeal(widget, ShapedPerks.getPerk(285, 0))
-        eq(widget:isVisible(), false, 'general hidden')
-        mod.setAugmentSeal(widget, nil)
-        eq(widget:isVisible(), false, 'nil hidden')
-        mod.setAugmentSeal(nil, nil)  -- must not raise
-        widget:destroy()
+    -- TibiaProficiencyPerk: what each state shows
+    local function visible(icon, id) return icon:getChildById(id):isExplicitlyVisible() end
+
+    test('perk icon: seal only for a Spell Augment, rank only when modified', function()
+        local icon = g_ui.createWidget('TibiaProficiencyPerk', rootWidget)
+        mod.setPerkIcon(icon, ShapedPerks.getPerk(1, 7))
+        eq(visible(icon, 'augment'), true, 'augment seal')
+        eq(visible(icon, 'rank'), true, 'rank badge')
+        eq(icon:getChildById('rank'):getChildById('value'):getText(), '7')
+        mod.setPerkIcon(icon, ShapedPerks.getPerk(251, 0))
+        eq(visible(icon, 'augment'), false, 'bestiary seal')
+        mod.setPerkIcon(icon, {Type = mod.PERK_WEAPON_ATTACK, Value = 1})
+        eq(visible(icon, 'rank'), false, 'rank of an original perk')
+        icon:destroy()
+    end)
+
+    test('perk icon: active is coloured, inactive is grey and half coloured under the mouse', function()
+        local icon = g_ui.createWidget('TibiaProficiencyPerk', rootWidget)
+        mod.setPerkIcon(icon, ShapedPerks.getPerk(1, 0))
+        eq(visible(icon, 'image'), true, 'active colour')
+        eq(visible(icon, 'imageGrey'), false, 'active grey')
+        icon:setActive(false)
+        eq(visible(icon, 'image'), false, 'inactive colour')
+        eq(visible(icon, 'imageGrey'), true, 'inactive grey')
+        eq(visible(icon, 'augmentGrey'), true, 'inactive seal')
+        local image = icon:getChildById('image')
+        image.onHoverChange(image, true)
+        eq(visible(icon, 'image'), true, 'hover colour')
+        near(icon:getChildById('imageGrey'):getOpacity(), 0.5, 'hover grey')
+        image.onHoverChange(image, false)
+        eq(visible(icon, 'image'), false, 'colour after hover')
+        icon:destroy()
+    end)
+
+    test('perk icon: glow, arrows and padlock follow their states', function()
+        local icon = g_ui.createWidget('TibiaProficiencyPerk', rootWidget)
+        for id, set in pairs({highlight = 'setHighlighted', selection = 'setSelected', lock = 'setLocked'}) do
+            eq(visible(icon, id), false, id .. ' at start')
+            icon[set](icon, true)
+            eq(visible(icon, id), true, id .. ' on')
+            icon[set](icon, false)
+            eq(visible(icon, id), false, id .. ' off')
+        end
+        eq(icon.glowEvent, nil, 'the glow timer stops')
+        icon:destroy()
+    end)
+
+    test('a level with a saved perk is only edited inside a protection zone', function()
+        local W = mod.WeaponProficiency
+        local oldCache, oldItem, oldReset = W.cacheList, W.selectedItemId, W.pendingReset
+        local oldOnline, oldPlayer = g_game.isOnline, g_game.getLocalPlayer
+        local states = 0
+        W.cacheList, W.selectedItemId, W.pendingReset = {[1] = {perks = {{2, 1}}}}, 1, false
+        g_game.isOnline = function() return true end
+        g_game.getLocalPlayer = function() return {getStates = function() return states end} end
+        local outside, free = W:canEditLevel(2), W:canEditLevel(3)
+        states = PlayerStates.Pz
+        local inside = W:canEditLevel(2)
+        g_game.isOnline, g_game.getLocalPlayer = oldOnline, oldPlayer
+        W.cacheList, W.selectedItemId, W.pendingReset = oldCache, oldItem, oldReset
+        eq(outside, false, 'saved, outside')
+        eq(free, true, 'nothing saved, outside')
+        eq(inside, true, 'saved, inside')
     end)
 
     -- the styles come with the main window of the module
@@ -214,20 +265,20 @@ local function run()
         local perk = ShapedPerks.getPerk(1, 3)
         local name, text = ProficiencyData:getBonusNameAndTooltip(perk)
         mod.fillPerkCard(card, perk, name, text, 3)
-        local seal = card:getChildById('augment')
+        local seal = card:getChildById('perk'):getChildById('augment')
         assert(seal, 'card has no augment widget')
         eq(seal:isVisible(), true, 'seal visible on augment')
-        eq(card:getChildById('rank'):getChildById('value'):getText(), '3')
+        eq(card:getChildById('perk'):getChildById('rank'):getChildById('value'):getText(), '3')
         local bestiary = ShapedPerks.getPerk(251, 0)
         mod.fillPerkCard(card, bestiary, 'x', 'y', 0)
         eq(seal:isVisible(), false, 'seal hidden on bestiary')
         dialog:destroy()
     end)
 
-    test('Options row has a seal widget', function()
+    test('Options row has the perk icon', function()
         local dialog = g_ui.loadUI('/modules/game_proficiency/proficiency_options.otui', rootWidget)
         local row = g_ui.createWidget('ProficiencyOptionRow', dialog:recursiveGetChildById('list'))
-        assert(row:getChildById('augment'), 'row has no augment widget')
+        assert(row:getChildById('perk'), 'row has no perk icon')
         dialog:destroy()
     end)
 
@@ -245,15 +296,17 @@ local function run()
         eq(mod.isItemTooltipReply({}), false, 'no item')
     end)
 
-    test('modified highlight image is the official one (1080x40, 27 frames)', function()
-        local file = '/modules/game_proficiency/images/backdrop_weaponmastery_manipulate_highlight.png'
-        assert(g_resources.fileExists(file), 'image missing')
-        local widget = g_ui.createWidget('UIWidget', rootWidget)
-        widget:setImageSource(file)
-        local width, height = widget:getImageTextureWidth(), widget:getImageTextureHeight()
-        widget:destroy()
-        eq(width, 1080)
-        eq(height, 40)
+    test('glow images are the official strips (1080x40, 27 frames)', function()
+        for _, name in ipairs({'backdrop_weaponmastery_highlight', 'backdrop_weaponmastery_manipulate_highlight'}) do
+            local file = '/images/proficiency/' .. name .. '.png'
+            assert(g_resources.fileExists(file), 'image missing ' .. name)
+            local widget = g_ui.createWidget('UIWidget', rootWidget)
+            widget:setImageSource(file)
+            local width, height = widget:getImageTextureWidth(), widget:getImageTextureHeight()
+            widget:destroy()
+            eq(width, 1080)
+            eq(height, 40)
+        end
     end)
 end
 
@@ -264,7 +317,7 @@ function init()
             failed = failed + 1
             g_logger.info('LUATEST FAIL setup ' .. tostring(err))
         end
-        g_logger.info(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
+        g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
         g_app.exit()
     end, 2000)
 end

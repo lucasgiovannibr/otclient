@@ -237,8 +237,8 @@ local function run(finish)
         click(content().endEdit)
         local s = w.lower.dateSelector
         eq(s:isVisible(), true, 'selector')
-        eq(s.calendar.days:getChildCount(), 42, 'six weeks')
-        eq(s.calendar.weekdays:getChildCount(), 7, 'weekdays')
+        eq(#s.calendar.days.cells, 42, 'six weeks')
+        eq(#s.calendar.days.captions, 7, 'weekdays')
         eq(s.calendar.month:getText(), 'January 2027', 'month of the latest end')
         eq(s.calendar.nextMonth:isEnabled(), false, 'nothing after the last month')
         eq(w.nextButton:isEnabled(), true, 'the default is valid')
@@ -268,8 +268,8 @@ local function run(finish)
         eq(s.calendar.month:getText(), 'December 2026')
         eq(s.calendar.previousMonth:isEnabled(), false, 'nothing before the first month')
         -- December 2026 starts on a Tuesday: cell 2 is day 1, cell 7 is day 6 (before the range), cell 8 is day 7
-        eq(s.calendar.days:getChildByIndex(7):isEnabled(), false, 'day 6 is before the range')
-        click(s.calendar.days:getChildByIndex(8))
+        eq(s.calendar.days.cells[7]:isEnabled(), false, 'day 6 is before the range')
+        click(s.calendar.days.cells[8])
         s.hour:setCurrentIndex(1) -- 00:00 of the first day is before the minimum (06:00)
         eq(w.nextButton:isEnabled(), false, 'ok before the minimum')
     end, 'ct_9_date_out_of_range')
@@ -277,8 +277,8 @@ local function run(finish)
     step('date selector: a valid date is taken', function()
         local w = window()
         local s = w.lower.dateSelector
-        click(s.calendar.days:getChildByIndex(10)) -- day 9
-        eq(s.calendar.days:getChildByIndex(10):isChecked(), true, 'day marked')
+        click(s.calendar.days.cells[10]) -- day 9
+        eq(s.calendar.days.cells[10]:isChecked(), true, 'day marked')
         s.hour:setCurrentIndex(21)
         s.minute:setCurrentIndex(31)
         eq(w.nextButton:isEnabled(), true, 'ok')
@@ -407,13 +407,13 @@ end
 function init()
     scheduleEvent(function()
         local ok, err = pcall(run, function()
-            g_logger.info(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
+            g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
             scheduleEvent(function() g_app.exit() end, 300)
         end)
         if not ok then
             failed = failed + 1
             g_logger.info('LUATEST FAIL setup ' .. tostring(err))
-            g_logger.info(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
+            g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
             scheduleEvent(function() g_app.exit() end, 300)
         end
     end, 3000)

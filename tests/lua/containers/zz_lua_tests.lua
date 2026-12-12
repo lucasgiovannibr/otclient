@@ -232,23 +232,69 @@ local function run(finish)
         eq(sent[1], 1, 'container'); eq(sent[2], true, 'nested')
     end)
 
-    disconnect(Container, handlers)
+    -- dragging an object over a container: TibiaObjectDropArea (the outline) and the marked slot
+    local function dragOver(finished)
+        -- a container that only gives objects out: the "unlocked" bool is 0
+        ProtocolGame.create():parseTestBuffer(b8(0x6E) .. b8(4) .. b16(BACKPACK) .. b8(0) .. bstr('inbox') .. b8(8) ..
+            b8(0) .. b8(0) .. b8(0) .. b8(0) .. b16(1) .. b16(0) .. b8(1) .. gold(1) .. b8(0) .. b8(0) .. b8(1) .. b8(1))
+        local originalMouse, originalDragging = g_window.getMousePosition, g_ui.getDraggingWidget
+        local source = g_ui.createWidget('UIItem', rootWidget)
+        source:setItem(Item.create(GOLD, 1))
+        source.currentDragThing = source:getItem()
+        local mouse = { x = 1, y = 1 }
+        g_window.getMousePosition = function() return mouse end
+        g_ui.getDraggingWidget = function() return source end
+
+        local function over(container, check)
+            local window = container.window
+            local slot = container.itemsPanel:getChildById('item0')
+            mouse = { x = slot:getX() + 17, y = slot:getY() + 17 }
+            scheduleEvent(function() check(window:getChildById('dropArea'), slot) end, 150)
+        end
+
+        over(opened[2], function(area, slot)
+            test('drag over a container that takes it: white outline and marked slot', function()
+                eq(area:isObjectOver(), true, 'over')
+                eq(area:getBorderTopWidth(), 1, 'outline'); eq(area:isChecked(), false, 'not refused')
+                eq(slot:getBorderTopWidth(), 1, 'marked slot')
+                eq(area:onDrop(source, mouse), false, 'the drop goes on to the slots')
+            end)
+            over(opened[4], function(lockedArea)
+                test('drag over a container that only gives out: red outline, the drop is refused', function()
+                    eq(area:isObjectOver(), false, 'left the first one')
+                    eq(slot:getBorderTopWidth(), 0, 'mark of the first one removed')
+                    eq(lockedArea:isObjectOver(), true, 'over'); eq(lockedArea:isChecked(), true, 'refused')
+                    eq(lockedArea:onDrop(source, mouse), true, 'taken and ignored')
+                    eq(lockedArea.cursorPushed, nil, 'cursor given back')
+                end)
+                g_window.getMousePosition, g_ui.getDraggingWidget = originalMouse, originalDragging
+                source:destroy()
+                finished()
+            end)
+        end)
+    end
+
     scheduleEvent(function()
         g_app.doScreenshot('wtest_containers.png')
-        scheduleEvent(finish, 600)
+        scheduleEvent(function()
+            dragOver(function()
+                disconnect(Container, handlers)
+                finish()
+            end)
+        end, 600)
     end, 900)
 end
 
 function init()
     scheduleEvent(function()
         local ok, err = pcall(run, function()
-            g_logger.info(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
+            g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
             scheduleEvent(function() g_app.exit() end, 300)
         end)
         if not ok then
             failed = failed + 1
             g_logger.info('LUATEST FAIL setup ' .. tostring(err))
-            g_logger.info(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
+            g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
             scheduleEvent(function() g_app.exit() end, 300)
         end
     end, 3000)

@@ -221,10 +221,21 @@ local function run(finish)
         eq(window(), nil, 'no writer')
     end)
 
+    -- Só os itens que existem: pedir um id ausente escreve uma linha de erro por id no log.
+    local function itemIds()
+        local ids = {}
+        for _, t in pairs(g_things.getThingTypes(ThingCategoryItem)) do
+            local id = t:getId()
+            if id >= 100 then ids[#ids + 1] = id end
+        end
+        table.sort(ids)
+        return ids
+    end
+
     test('the appearances mark the reportable items', function()
         assert(Thing.isReportable, 'binding missing')
         local count = 0
-        for id = 100, 60000 do
+        for _, id in ipairs(itemIds()) do
             local t = g_things.getThingType(id, ThingCategoryItem)
             if t and t:isReportable() then count = count + 1 end
         end
@@ -243,7 +254,7 @@ local function run(finish)
     -- reportableId: can be written and reported; plainId: can be written, not reported;
     -- onceId: "write once"; readId: neither flag
     local reportableId, plainId, onceId, readId
-    for id = 100, 60000 do
+    for _, id in ipairs(itemIds()) do
         local t = g_things.getThingType(id, ThingCategoryItem)
         if t and t:getId() == id then
             if t:isWritable() and t:isReportable() then reportableId = reportableId or id
@@ -508,13 +519,13 @@ end
 function init()
     scheduleEvent(function()
         local ok, err = pcall(run, function()
-            g_logger.info(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
+            g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
             scheduleEvent(function() g_app.exit() end, 300)
         end)
         if not ok then
             failed = failed + 1
             g_logger.info('LUATEST FAIL setup ' .. tostring(err))
-            g_logger.info(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
+            g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
             scheduleEvent(function() g_app.exit() end, 300)
         end
     end, 3000)

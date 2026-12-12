@@ -648,13 +648,13 @@ end
 function init()
     scheduleEvent(function()
         local ok, err = pcall(run, function()
-            g_logger.info(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
+            g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
             g_app.exit()
         end)
         if not ok then
             failed = failed + 1
             g_logger.info('LUATEST FAIL setup ' .. tostring(err))
-            g_logger.info(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
+            g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
             g_app.exit()
         end
     end, 2500)

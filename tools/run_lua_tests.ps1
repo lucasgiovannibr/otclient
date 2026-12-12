@@ -13,18 +13,23 @@ New-Item -ItemType Directory $mod | Out-Null
 Get-ChildItem (Join-Path $root "tests\lua\$Suite") -Recurse -File | Where-Object { $_.Name -like "zz_lua_tests*" } |
     ForEach-Object { Copy-Item $_.FullName $mod -Force }
 
-# keep the user's config untouched
-$backup = $null
-if (Test-Path (Join-Path $cfgDir "config.otml")) {
-    $backup = Join-Path $env:TEMP "otc_config_lua_tests.bak"
-    Copy-Item (Join-Path $cfgDir "config.otml") $backup -Force
+# keep the user's files untouched: a suite that fires g_game.onGameEnd makes game_minimap save an empty
+# minimap.otmm over the map the user explored
+$backups = @{}
+foreach ($file in @("config.otml", "minimap.otmm", "minimap\minimapmarkers.bin", "settings\clientoptions.json")) {
+    $path = Join-Path $cfgDir $file
+    if (Test-Path $path) {
+        $copy = Join-Path $env:TEMP ("otc_lua_tests_" + ($file -replace "\\", "_") + ".bak")
+        Copy-Item $path $copy -Force -ErrorAction Stop
+        $backups[$path] = $copy
+    }
 }
 try {
     $p = Start-Process (Join-Path $root $Exe) -WorkingDirectory $root -PassThru
     if (-not $p.WaitForExit(90000)) { $p.Kill(); Write-Host "TIMEOUT"; $timeout = $true }
 } finally {
     Remove-Item $mod -Recurse -Force -ErrorAction SilentlyContinue
-    if ($backup) { Copy-Item $backup (Join-Path $cfgDir "config.otml") -Force }
+    foreach ($path in $backups.Keys) { Copy-Item $backups[$path] $path -Force }
 }
 
 $lines = Get-Content $logFile | Where-Object { $_ -match "LUATEST" }

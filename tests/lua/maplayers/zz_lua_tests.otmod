@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Floor selector (TibiaMapLayersSlider) offline tests (run with tools/run_lua_tests.ps1 -Suite maplayers, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

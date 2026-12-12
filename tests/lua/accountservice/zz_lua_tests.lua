@@ -77,7 +77,7 @@ end)
 
 step(function()
     if saved.locale then modules.client_locales.setLocale(saved.locale) end
-    g_logger.info(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
+    g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
     g_app.exit()
 end)
 

@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Key and value rows and the Cyclopedia houses offline tests (run with tools/run_lua_tests.ps1 -Suite houses, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()
